@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, ne, or } from "drizzle-orm";
 import { db, companies, leads } from "@/db";
 import { Kanban, type KanbanCard } from "@/components/kanban";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +24,8 @@ export default async function PipelinePage() {
     .limit(500);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Pipeline</h1>
-        <p className="text-sm text-zinc-500">
-          Drag cards between columns. In Phase 2 the Run button moves them automatically.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Pipeline" subtitle={`${rows.filter((r) => r.status !== "DEAD").length} active leads. Drag a card to move it; Easy Apply and Send move them automatically.`} />
       <Kanban cards={rows as KanbanCard[]} />
     </div>
   );

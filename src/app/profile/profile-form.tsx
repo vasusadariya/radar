@@ -1,6 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
+import { Check } from "lucide-react";
+import { useAction } from "@/lib/use-action";
+import { Button } from "@/components/ui";
 import { saveProfile } from "@/app/actions";
 import type { Profile } from "@/db/schema";
 import { EMPLOYMENT_OPTIONS, ROLE_OPTIONS, STAGE_OPTIONS } from "./options";
@@ -19,7 +22,7 @@ function Checks({
       {options.map((o) => (
         <label
           key={o.value}
-          className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm has-[:checked]:border-zinc-900 has-[:checked]:bg-zinc-900 has-[:checked]:text-white"
+          className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm text-fg-2 transition-all duration-150 select-none hover:border-line-strong active:scale-95 has-[:checked]:border-accent/50 has-[:checked]:bg-accent-soft has-[:checked]:text-accent"
         >
           <input type="checkbox" name={name} value={o.value} defaultChecked={selected.includes(o.value)} className="sr-only" />
           {o.label}
@@ -40,13 +43,24 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 export function ProfileForm({ profile: p }: { profile: Profile }) {
-  const [state, action, pending] = useActionState(saveProfile, {});
+  const [pending, run] = useAction();
+  const [dirty, setDirty] = useState(false);
   const roles = ROLE_OPTIONS.map((r) => ({ value: r, label: r }));
 
   return (
-    <form action={action} className="space-y-6">
-      <section className="card space-y-4 p-5">
-        <h2 className="font-semibold">What you&apos;re looking for</h2>
+    <form
+      onChange={() => setDirty(true)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        run(() => saveProfile(null, fd), { success: "Profile saved — Radar will use it on the next lead" }).then((r) => {
+          if (!(r && typeof r === "object" && r.error)) setDirty(false);
+        });
+      }}
+      className="space-y-6"
+    >
+      <section className="card space-y-5 p-5 sm:p-6">
+        <h2 className="section-title text-[15px]">What you&apos;re looking for</h2>
         <Field label="Roles in scope">
           <Checks name="targetRoles" options={roles} selected={p.targetRoles} />
         </Field>
@@ -88,8 +102,8 @@ export function ProfileForm({ profile: p }: { profile: Profile }) {
         </div>
       </section>
 
-      <section className="card space-y-4 p-5">
-        <h2 className="font-semibold">About you</h2>
+      <section className="card space-y-5 p-5 sm:p-6">
+        <h2 className="section-title text-[15px]">About you</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name">
             <input name="fullName" defaultValue={p.fullName} className="input" />
@@ -120,8 +134,8 @@ export function ProfileForm({ profile: p }: { profile: Profile }) {
         </div>
       </section>
 
-      <section className="card space-y-4 p-5">
-        <h2 className="font-semibold">Email voice</h2>
+      <section className="card space-y-5 p-5 sm:p-6">
+        <h2 className="section-title text-[15px]">Email voice</h2>
         <Field label="Tone rules" hint='e.g. "Under 5 lines. No flattery. One specific line about their product. Ask for 15 minutes."'>
           <textarea name="emailTone" defaultValue={p.emailTone} rows={3} className="input" />
         </Field>
@@ -130,12 +144,17 @@ export function ProfileForm({ profile: p }: { profile: Profile }) {
         </Field>
       </section>
 
-      <div className="sticky bottom-4 flex items-center justify-end gap-3">
-        {state.ok && !pending && <span className="text-sm text-emerald-700">Saved</span>}
-        {state.error && <span className="text-sm text-red-600">{state.error}</span>}
-        <button className="btn-primary shadow-lg" disabled={pending}>
-          {pending ? "Saving…" : "Save profile"}
-        </button>
+      <div
+        className={`sticky bottom-20 z-20 flex items-center justify-end gap-3 transition-all duration-300 lg:bottom-6 ${
+          dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+        }`}
+      >
+        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/90 py-2 pr-2 pl-4 shadow-pop backdrop-blur-xl">
+          <span className="text-sm text-fg-2">You have unsaved changes</span>
+          <Button type="submit" variant="accent" pending={pending} icon={<Check className="h-4 w-4" />}>
+            Save profile
+          </Button>
+        </div>
       </div>
     </form>
   );

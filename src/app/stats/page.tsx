@@ -2,6 +2,10 @@ import { count, gte, sql } from "drizzle-orm";
 import { db, events, leads } from "@/db";
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/statuses";
 import { SOURCE_LABEL } from "@/lib/format";
+import { STATUS_DOT } from "@/lib/statuses";
+import { PageHeader, Section } from "@/components/page-header";
+import { CountUp } from "@/components/ui";
+import { Activity, BarChart3, GitBranch } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -50,61 +54,78 @@ export default async function StatsPage() {
   });
   const peak = Math.max(1, ...days.map((d) => d.n));
 
+  const SRC_TONE = {
+    FUNDING: "from-violet-500/15 text-violet-600 dark:text-violet-300",
+    POST: "from-sky-500/15 text-sky-600 dark:text-sky-300",
+    MANUAL: "from-zinc-500/15 text-fg-2",
+  } as const;
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Stats</h1>
-        <p className="text-sm text-zinc-500">
-          {total} leads tracked · {statusMoves[0].n} pipeline events in the last 14 days
-        </p>
-      </div>
+      <PageHeader title="Stats" subtitle={`${total} leads tracked · ${statusMoves[0].n} pipeline events in the last 14 days`} />
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Which channel converts</h2>
-        <p className="text-sm text-zinc-500">Reply rate = replied, interviewing or offer ÷ contacted.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <Section title="Which channel converts" icon={<Activity className="h-4 w-4" />}>
+        <p className="-mt-1 mb-4 text-sm text-muted">Reply rate = replied, interviewing or offer ÷ contacted.</p>
+        <div className="stagger grid gap-3 sm:grid-cols-3">
           {sources.map((s) => (
-            <div key={s.src} className="rounded-lg border border-zinc-200 p-3">
-              <p className="text-sm text-zinc-500">{SOURCE_LABEL[s.src]}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{s.rate === null ? "—" : `${s.rate}%`}</p>
-              <p className="text-xs text-zinc-500">
+            <div key={s.src} className={`rounded-2xl border border-line bg-gradient-to-br to-transparent p-4 ${SRC_TONE[s.src]}`}>
+              <p className="text-sm font-medium">{SOURCE_LABEL[s.src]}</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight text-fg">
+                {s.rate === null ? "—" : (
+                  <>
+                    <CountUp value={s.rate} />%
+                  </>
+                )}
+              </p>
+              <p className="mt-1 text-xs text-muted">
                 {s.responded} replied of {s.contacted} contacted · {s.total} leads
               </p>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">New leads per day</h2>
-        <div className="mt-4 flex h-36 items-end gap-1.5">
-          {days.map((d) => (
-            <div key={d.key} className="flex flex-1 flex-col items-center gap-1" title={`${d.label}: ${d.n}`}>
-              <span className="text-[10px] tabular-nums text-zinc-500">{d.n || ""}</span>
-              <div className="w-full rounded-t bg-zinc-800" style={{ height: `${(d.n / peak) * 100}px` }} />
-              <span className="text-[10px] text-zinc-500">{d.label.split(" ")[0]}</span>
+      <Section title="New leads per day" icon={<BarChart3 className="h-4 w-4" />}>
+        <div className="mt-2 flex h-44 items-end gap-1.5">
+          {days.map((d, i) => (
+            <div key={d.key} className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${d.label}: ${d.n}`}>
+              <span className="text-[10px] font-medium tabular-nums text-muted opacity-0 transition-opacity group-hover:opacity-100">{d.n}</span>
+              <div
+                className="w-full origin-bottom rounded-t-md bg-gradient-to-t from-emerald-600 to-emerald-400 transition-[filter] group-hover:brightness-110 dark:from-emerald-500 dark:to-emerald-300"
+                style={{
+                  height: `${Math.max(d.n ? 4 : 2, (d.n / peak) * 120)}px`,
+                  opacity: d.n ? 1 : 0.25,
+                  animation: `grow-y 0.7s cubic-bezier(0.2,0.8,0.2,1) ${i * 35}ms both`,
+                }}
+              />
+              <span className="text-[10px] text-muted">{d.label.split(" ")[0]}</span>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Pipeline</h2>
-        <div className="mt-3 space-y-1.5">
-          {LEAD_STATUSES.map((s) => (
+      <Section title="Pipeline" icon={<GitBranch className="h-4 w-4" />}>
+        <div className="space-y-2.5">
+          {LEAD_STATUSES.map((s, i) => (
             <div key={s} className="flex items-center gap-3 text-sm">
-              <span className="w-32 shrink-0 text-zinc-600">{STATUS_LABEL[s]}</span>
-              <div className="h-2 flex-1 rounded-full bg-zinc-100">
+              <span className="flex w-32 shrink-0 items-center gap-2 text-fg-2">
+                <span className={`h-2 w-2 rounded-full ${STATUS_DOT[s]}`} />
+                {STATUS_LABEL[s]}
+              </span>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
                 <div
-                  className={`h-2 rounded-full ${s === "DEAD" ? "bg-zinc-300" : "bg-zinc-800"}`}
-                  style={{ width: `${total ? (byStatus[s] / total) * 100 : 0}%` }}
+                  className={`h-2 origin-left rounded-full ${STATUS_DOT[s]}`}
+                  style={{
+                    width: `${total ? Math.max(byStatus[s] ? 1.5 : 0, (byStatus[s] / total) * 100) : 0}%`,
+                    animation: `grow-x 0.8s cubic-bezier(0.2,0.8,0.2,1) ${i * 40}ms both`,
+                  }}
                 />
               </div>
-              <span className="w-10 text-right tabular-nums text-zinc-700">{byStatus[s]}</span>
+              <span className="w-10 text-right tabular-nums text-fg-2">{byStatus[s]}</span>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
     </div>
   );
 }

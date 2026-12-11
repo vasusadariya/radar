@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowUpRight, FileText, Globe, History, MessagesSquare, NotebookPen, PenLine, Sparkles } from "lucide-react";
 import { desc, eq } from "drizzle-orm";
 import { db, companies, contacts, events, leads, messages, resumes } from "@/db";
-import { deleteLead, saveLeadNotes } from "@/app/actions";
-import { ScoreBadge } from "@/components/lead-card";
 import { StatusSelect } from "@/components/status-select";
 import { RunButton } from "@/components/run-button";
 import { ContactsPanel, DraftCard } from "@/components/outreach";
+import { DeleteLeadButton, NotesForm } from "@/components/lead-actions";
+import { ScoreRing } from "@/components/score-ring";
+import { Section } from "@/components/page-header";
 import { gmailAccount } from "@/lib/gmail";
 import { SOURCE_LABEL, SOURCE_STYLE, STATUS_LABEL, timeAgo } from "@/lib/format";
+import { STATUS_DOT } from "@/lib/statuses";
 import type { LeadStatus } from "@/lib/statuses";
 
 export const dynamic = "force-dynamic";
@@ -78,37 +81,49 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   ];
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      <div className="space-y-5">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-5">
         <div>
-          <Link href="/" className="text-sm text-zinc-500 hover:underline">
-            ← Radar
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-fg">
+            <ArrowLeft className="h-4 w-4" /> Radar
           </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{company.name}</h1>
-            <ScoreBadge score={lead.score} />
-            <span className={`chip ${SOURCE_STYLE[lead.source]}`}>{SOURCE_LABEL[lead.source]}</span>
+          <div className="mt-3 flex items-start gap-4">
+            <ScoreRing score={lead.score} size={52} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{company.name}</h1>
+                <span className={SOURCE_STYLE[lead.source]}>{SOURCE_LABEL[lead.source]}</span>
+              </div>
+              <p className="mt-1 text-fg-2">{lead.title}</p>
+            </div>
           </div>
-          <p className="mt-1 text-zinc-700">{lead.title}</p>
-          {company.description && <p className="mt-2 text-sm text-zinc-600">{company.description}</p>}
-          {lead.scoreReason && <p className="mt-2 text-sm italic text-zinc-500">Why it scored: {lead.scoreReason}</p>}
+          {company.description && <p className="mt-3 text-sm text-muted">{company.description}</p>}
+          {lead.scoreReason && (
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-accent-soft/60 px-3 py-2 text-sm text-fg-2">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              {lead.scoreReason}
+            </p>
+          )}
         </div>
 
-        <section className="card p-4">
+        <section className="card p-5">
           <RunButton leadId={lead.id} runState={lead.runState} runStep={lead.runStep} runError={lead.runError} />
           {!gmail && (
-            <p className="mt-2 text-xs text-zinc-500">
-              Gmail isn&apos;t connected, so drafts stay here. <Link href="/profile" className="underline">Connect it</Link> to get them in your Gmail drafts and send from here.
+            <p className="mt-3 text-xs text-muted">
+              Gmail isn&apos;t connected, so drafts stay here.{" "}
+              <Link href="/profile" className="text-accent underline-offset-2 hover:underline">
+                Connect it
+              </Link>{" "}
+              to get them in your Gmail drafts and send from here.
             </p>
           )}
         </section>
 
-        <section className="card p-4">
-          <h2 className="font-semibold">Research brief</h2>
-          <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">
-            {lead.brief ?? "Not researched yet. Run Easy Apply to fill this in."}
+        <Section title="Research brief" icon={<FileText className="h-4 w-4" />}>
+          <p className="text-sm leading-relaxed whitespace-pre-line text-fg-2">
+            {lead.brief ?? <span className="text-muted">Not researched yet. Run Easy Apply to fill this in.</span>}
           </p>
-        </section>
+        </Section>
 
         <ContactsPanel
           leadId={lead.id}
@@ -126,7 +141,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
         {drafts.length > 0 && (
           <section className="space-y-3">
-            <h2 className="font-semibold">Drafts to review ({drafts.length})</h2>
+            <h2 className="section-title flex items-center gap-2">
+              <PenLine className="h-4 w-4 text-muted" /> Drafts to review <span className="chip-amber">{drafts.length}</span>
+            </h2>
             {drafts.map((m) => {
               const c = m.contactId ? byContact.get(m.contactId) : undefined;
               return (
@@ -152,82 +169,88 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         )}
 
         {sent.length > 0 && (
-          <section className="card p-4">
-            <h2 className="font-semibold">{hasReply ? "Conversation" : "Sent"}</h2>
-            <ul className="mt-2 divide-y divide-zinc-100 text-sm">
+          <Section title={hasReply ? "Conversation" : "Sent"} icon={<MessagesSquare className="h-4 w-4" />}>
+            <ul className="space-y-3">
               {sent.map((m) => {
                 const who = m.contactId ? byContact.get(m.contactId)?.name ?? "contact" : "contact";
+                const inbound = m.direction === "IN";
                 return (
-                  <li key={m.id} className="py-2">
-                    {m.direction === "IN" && <span className="chip mr-1 bg-emerald-100 text-emerald-800">Reply</span>}
-                    {m.isFollowUp && <span className="chip mr-1 bg-amber-100 text-amber-800">Follow-up</span>}
-                    <span className="font-medium">{m.subject}</span>{" "}
-                    <span className="text-zinc-500">
-                      · {m.direction === "IN" ? `from ${who}` : `to ${who}`} · {timeAgo(m.sentAt)}
-                    </span>
-                    {m.direction === "IN" && <p className="mt-1 text-zinc-700">{m.body}</p>}
+                  <li
+                    key={m.id}
+                    className={`rounded-xl border p-3 text-sm ${inbound ? "border-emerald-500/25 bg-emerald-500/5" : "border-line bg-surface-2/50"}`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {inbound && <span className="chip-green">Reply</span>}
+                      {m.isFollowUp && <span className="chip-amber">Follow-up</span>}
+                      <span className="font-medium text-fg">{m.subject}</span>
+                      <span className="text-xs text-muted">
+                        {inbound ? `from ${who}` : `to ${who}`} · {timeAgo(m.sentAt)}
+                      </span>
+                    </div>
+                    {inbound && <p className="mt-1.5 text-fg-2">{m.body}</p>}
                   </li>
                 );
               })}
             </ul>
-          </section>
+          </Section>
         )}
 
-        <section className="card p-4">
-          <h2 className="font-semibold">Notes</h2>
-          <form action={saveLeadNotes.bind(null, lead.id)} className="mt-2 space-y-2">
-            <textarea name="notes" defaultValue={lead.notes ?? ""} rows={4} className="input" placeholder="Anything worth remembering…" />
-            <button className="btn-ghost">Save notes</button>
-          </form>
-        </section>
+        <Section title="Notes" icon={<NotebookPen className="h-4 w-4" />}>
+          <NotesForm leadId={lead.id} notes={lead.notes ?? ""} />
+        </Section>
       </div>
 
-      <aside className="space-y-4">
-        <section className="card space-y-3 p-4">
+      <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
+        <section className="card space-y-4 p-5">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Status</span>
+            <span className="text-sm font-medium text-fg-2">Status</span>
             <StatusSelect leadId={lead.id} status={lead.status} />
           </div>
-          <dl className="space-y-1.5 text-sm">
-            {facts
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k} className="flex gap-2">
-                  <dt className="w-20 shrink-0 text-zinc-500">{k}</dt>
-                  <dd className="text-zinc-800">{v}</dd>
-                </div>
-              ))}
-          </dl>
-          <div className="flex flex-wrap gap-2">
-            {lead.postUrl && (
-              <a href={lead.postUrl} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
-                Source ↗
-              </a>
-            )}
-            {company.domain && (
-              <a href={`https://${company.domain}`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
-                {company.domain} ↗
-              </a>
-            )}
-          </div>
+          {facts.some(([, v]) => v) && (
+            <dl className="space-y-2 border-t border-line pt-4 text-sm">
+              {facts
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="flex gap-3">
+                    <dt className="w-20 shrink-0 text-muted">{k}</dt>
+                    <dd className="min-w-0 text-fg-2">{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          )}
+          {(lead.postUrl || company.domain) && (
+            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+              {lead.postUrl && (
+                <a href={lead.postUrl} target="_blank" rel="noreferrer" className="btn-ghost btn-sm h-8">
+                  Source post <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {company.domain && (
+                <a href={`https://${company.domain}`} target="_blank" rel="noreferrer" className="btn-ghost btn-sm h-8">
+                  <Globe className="h-3.5 w-3.5" /> {company.domain}
+                </a>
+              )}
+            </div>
+          )}
         </section>
 
-        <section className="card p-4">
-          <h2 className="text-sm font-semibold">Timeline</h2>
-          <ol className="mt-2 space-y-2">
-            {timeline.map((e) => (
-              <li key={e.id} className="flex gap-2 text-sm">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
-                <span className="flex-1 text-zinc-700">{describeEvent(e.type, e.meta)}</span>
-                <span className="shrink-0 text-xs text-zinc-500">{timeAgo(e.at)}</span>
+        <Section title="Timeline" icon={<History className="h-4 w-4" />}>
+          <ol className="relative space-y-3 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3px] before:w-px before:bg-line">
+            {timeline.map((e, i) => (
+              <li key={e.id} className="relative flex gap-3 pl-0 text-sm">
+                <span
+                  className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ring-4 ring-surface ${
+                    i === 0 ? "bg-accent" : e.type === "STATUS_CHANGED" && (e.meta as { to?: string })?.to ? STATUS_DOT[(e.meta as { to: LeadStatus }).to] ?? "bg-line-strong" : "bg-line-strong"
+                  }`}
+                />
+                <span className="flex-1 text-fg-2">{describeEvent(e.type, e.meta)}</span>
+                <span className="shrink-0 text-xs text-muted">{timeAgo(e.at)}</span>
               </li>
             ))}
           </ol>
-        </section>
+        </Section>
 
-        <form action={deleteLead.bind(null, lead.id)}>
-          <button className="btn-danger w-full">Delete lead</button>
-        </form>
+        <DeleteLeadButton leadId={lead.id} company={company.name} />
       </aside>
     </div>
   );

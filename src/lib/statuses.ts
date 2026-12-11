@@ -23,3 +23,16 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   OFFER: "Offer",
   DEAD: "Dead",
 };
+
+/** Dot colour per stage (Tailwind classes), used on cards, selects and the board. */
+export const STATUS_DOT: Record<LeadStatus, string> = {
+  NEW: "bg-sky-500",
+  RESEARCHED: "bg-indigo-500",
+  CONTACTS_FOUND: "bg-violet-500",
+  DRAFTED: "bg-amber-500",
+  SENT: "bg-cyan-500",
+  REPLIED: "bg-emerald-500",
+  INTERVIEW: "bg-fuchsia-500",
+  OFFER: "bg-lime-500",
+  DEAD: "bg-zinc-400",
+};

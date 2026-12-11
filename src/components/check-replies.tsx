@@ -1,17 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { RefreshCw } from "lucide-react";
 import { checkRepliesNow } from "@/app/outreach-actions";
+import { useAction } from "@/lib/use-action";
+import { Button } from "./ui";
 
 export function CheckRepliesButton() {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, run] = useAction();
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button className="btn-ghost" disabled={pending} onClick={() => start(async () => setMsg((await checkRepliesNow()).message))}>
-        {pending ? "Checking Gmail…" : "Check replies now"}
-      </button>
-      {msg && <span className="text-sm text-zinc-600">{msg}</span>}
-    </div>
+    <Button
+      pending={pending}
+      icon={<RefreshCw className="h-4 w-4" />}
+      onClick={() =>
+        run(async () => {
+          const r = await checkRepliesNow();
+          return { message: r.message } as { error?: string };
+        }, { success: (r) => (r as unknown as { message?: string })?.message ?? "Checked", loading: "Checking Gmail for replies…" })
+      }
+    >
+      {pending ? "Checking…" : "Check replies"}
+    </Button>
   );
 }

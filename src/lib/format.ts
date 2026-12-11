@@ -14,13 +14,13 @@ export { STATUS_LABEL } from "./statuses";
 export const SOURCE_LABEL = { FUNDING: "Funding", POST: "Hiring post", MANUAL: "Manual" } as const;
 
 export const SOURCE_STYLE = {
-  FUNDING: "bg-violet-100 text-violet-800",
-  POST: "bg-sky-100 text-sky-800",
-  MANUAL: "bg-zinc-100 text-zinc-700",
+  FUNDING: "chip-violet",
+  POST: "chip-sky",
+  MANUAL: "chip-neutral",
 } as const;
 
 export function scoreStyle(score: number): string {
-  if (score >= 75) return "bg-emerald-100 text-emerald-800";
-  if (score >= 50) return "bg-amber-100 text-amber-800";
-  return "bg-zinc-100 text-zinc-600";
+  if (score >= 75) return "chip-green";
+  if (score >= 50) return "chip-amber";
+  return "chip-neutral";
 }

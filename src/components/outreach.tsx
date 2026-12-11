@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { AtSign, Check, Paperclip, PenLine, Plus, Send, Trash2, UserPlus, X } from "lucide-react";
 import {
   addContact,
   discardDraft,
@@ -9,6 +11,8 @@ import {
   sendMessage,
   updateContactEmail,
 } from "@/app/outreach-actions";
+import { useAction } from "@/lib/use-action";
+import { Button } from "./ui";
 
 type Contact = {
   id: string;
@@ -22,104 +26,136 @@ type Contact = {
 };
 
 const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
-  HUNTER: { label: "Hunter", cls: "bg-emerald-100 text-emerald-800" },
-  APOLLO: { label: "Apollo", cls: "bg-emerald-100 text-emerald-800" },
-  MANUAL: { label: "Added by you", cls: "bg-zinc-100 text-zinc-700" },
-  PATTERN: { label: "Guessed", cls: "bg-amber-100 text-amber-800" },
+  HUNTER: { label: "Hunter", cls: "chip-green" },
+  APOLLO: { label: "Apollo", cls: "chip-green" },
+  MANUAL: { label: "Added by you", cls: "chip-neutral" },
+  PATTERN: { label: "Guessed", cls: "chip-amber" },
 };
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
 function ContactRow({ c, leadId }: { c: Contact; leadId: string }) {
-  const [pending, start] = useTransition();
+  const [saving, runSave] = useAction();
+  const [drafting, runDraft] = useAction();
   const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState(c.email ?? "");
-  const [error, setError] = useState<string | null>(null);
   const badge = c.emailSource ? SOURCE_BADGE[c.emailSource] : null;
 
   return (
-    <li className="py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{c.name}</span>
-        {c.title && <span className="text-sm text-zinc-500">{c.title}</span>}
-        {badge && <span className={`chip ${badge.cls}`}>{badge.label}{c.emailVerified ? " · verified" : ""}</span>}
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-        {editing ? (
-          <>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} className="input max-w-xs py-1" placeholder="name@company.com" />
-            <button
-              className="btn-ghost px-2 py-1 text-xs"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const r = await updateContactEmail(c.id, leadId, email);
-                  if (r.error) setError(r.error);
-                  else setEditing(false);
-                })
-              }
+    <li className="flex gap-3 py-3.5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400/25 to-sky-400/25 text-xs font-semibold text-fg ring-1 ring-line">
+        {initials(c.name)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-fg">{c.name}</span>
+          {c.title && <span className="text-sm text-muted">{c.title}</span>}
+          {badge && (
+            <span className={badge.cls}>
+              {badge.label}
+              {c.emailVerified ? " · verified" : ""}
+            </span>
+          )}
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+          {editing ? (
+            <form
+              className="flex w-full flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                runSave(() => updateContactEmail(c.id, leadId, email), { success: "Email updated" }).then((r) => {
+                  if (!(r && typeof r === "object" && r.error)) setEditing(false);
+                });
+              }}
             >
-              Save
-            </button>
-          </>
-        ) : (
-          <>
-            <span className={c.email ? "font-mono text-zinc-800" : "text-zinc-500"}>{c.email ?? "No email found"}</span>
-            <button className="text-xs text-zinc-500 underline" onClick={() => setEditing(true)}>
-              {c.email ? "Edit" : "Add email"}
-            </button>
-          </>
-        )}
-        {c.email && !c.hasDraft && !editing && (
-          <button
-            className="btn-ghost ml-auto px-2 py-1 text-xs"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                setError(null);
-                const r = await draftForContact(leadId, c.id);
-                if (r.error) setError(r.error);
-              })
-            }
-          >
-            {pending ? "Drafting…" : "Draft email"}
-          </button>
-        )}
+              <input autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="input max-w-xs py-1.5 font-mono text-xs" placeholder="name@company.com" />
+              <Button type="submit" size="sm" variant="primary" pending={saving} icon={<Check className="h-3.5 w-3.5" />}>
+                Save
+              </Button>
+              <Button size="sm" variant="quiet" onClick={() => setEditing(false)} icon={<X className="h-3.5 w-3.5" />}>
+                Cancel
+              </Button>
+            </form>
+          ) : (
+            <>
+              <span className={`flex items-center gap-1 ${c.email ? "font-mono text-xs text-fg-2" : "text-muted"}`}>
+                {c.email && <AtSign className="h-3.5 w-3.5 text-muted" />}
+                {c.email ?? "No email found"}
+              </span>
+              <button className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline" onClick={() => setEditing(true)}>
+                {c.email ? "Edit" : "Add email"}
+              </button>
+            </>
+          )}
+          {c.email && !c.hasDraft && !editing && (
+            <Button
+              size="sm"
+              className="ml-auto"
+              pending={drafting}
+              icon={<PenLine className="h-3.5 w-3.5" />}
+              onClick={() => runDraft(() => draftForContact(leadId, c.id), { success: `Draft ready for ${c.name}`, loading: `Writing an email to ${c.name}…` })}
+            >
+              {drafting ? "Drafting…" : "Draft email"}
+            </Button>
+          )}
+        </div>
+        {c.foundVia && <p className="mt-1 text-xs text-muted">{c.foundVia}</p>}
       </div>
-      {c.foundVia && <p className="mt-1 text-xs text-zinc-500">{c.foundVia}</p>}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </li>
   );
 }
 
 export function ContactsPanel({ leadId, contacts }: { leadId: string; contacts: Contact[] }) {
-  const [state, action, pending] = useActionState(addContact.bind(null, leadId), {});
+  const [adding, run] = useAction();
   const [open, setOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   return (
-    <section className="card p-4">
+    <section className="card p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">People</h2>
-        <button className="text-sm text-zinc-600 underline" onClick={() => setOpen((o) => !o)}>
-          {open ? "Cancel" : "+ Add person"}
-        </button>
+        <h2 className="section-title flex items-center gap-2">
+          People <span className="chip-neutral">{contacts.length}</span>
+        </h2>
+        <Button size="sm" variant={open ? "quiet" : "ghost"} onClick={() => setOpen((o) => !o)} icon={open ? <X className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}>
+          {open ? "Cancel" : "Add person"}
+        </Button>
       </div>
-      {contacts.length === 0 && !open && <p className="mt-1 text-sm text-zinc-600">No one yet. Run Easy Apply, or add someone you found yourself.</p>}
+      {contacts.length === 0 && !open && <p className="mt-2 text-sm text-muted">No one yet. Run Easy Apply, or add someone you found yourself.</p>}
       {contacts.length > 0 && (
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-line">
           {contacts.map((c) => (
             <ContactRow key={c.id} c={c} leadId={leadId} />
           ))}
         </ul>
       )}
       {open && (
-        <form action={action} className="mt-3 grid gap-2 rounded-lg bg-zinc-50 p-3 sm:grid-cols-3">
-          <input name="name" required placeholder="Name" className="input" />
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            run(() => addContact(leadId, null, fd), { success: `Added ${fd.get("name")}` }).then((r) => {
+              if (!(r && typeof r === "object" && r.error)) {
+                formRef.current?.reset();
+                setOpen(false);
+              }
+            });
+          }}
+          className="animate-pop mt-3 grid gap-2 rounded-xl border border-line bg-surface-2/60 p-3 sm:grid-cols-3"
+        >
+          <input name="name" required placeholder="Name" className="input" autoFocus />
           <input name="title" placeholder="Title (e.g. CTO)" className="input" />
           <input name="email" type="email" required placeholder="Email" className="input" />
-          <div className="flex items-center gap-3 sm:col-span-3">
-            <button className="btn-primary" disabled={pending}>
-              Add
-            </button>
-            {state.error && <span className="text-sm text-red-600">{state.error}</span>}
-            {state.ok && <span className="text-sm text-emerald-700">Added</span>}
+          <div className="sm:col-span-3">
+            <Button type="submit" variant="primary" pending={adding} icon={<Plus className="h-4 w-4" />}>
+              Add person
+            </Button>
           </div>
         </form>
       )}
@@ -148,87 +184,112 @@ export function DraftCard({
   resumes: { id: string; label: string }[];
   gmailConnected: boolean;
 }) {
-  const [state, action, saving] = useActionState(saveDraft.bind(null, d.id), {});
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [saving, runSave] = useAction();
+  const [sending, runSend] = useAction();
+  const [discarding, runDiscard] = useAction();
   const [confirming, setConfirming] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const fd = () => new FormData(formRef.current!);
 
   return (
-    <form ref={formRef} action={action} className="card space-y-2 p-4">
+    <form
+      ref={formRef}
+      onChange={() => setDirty(true)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        runSave(() => saveDraft(d.id, null, fd()), { success: d.inGmail ? "Saved — Gmail draft updated" : "Draft saved" }).then((r) => {
+          if (!(r && typeof r === "object" && r.error)) setDirty(false);
+        });
+      }}
+      className={`card space-y-3 p-5 ${leaving ? "leaving" : ""}`}
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{d.followUp ? "Follow-up to" : "To"} {d.toName}</span>
-        {d.inGmail && <span className="chip bg-sky-100 text-sky-800">In Gmail drafts</span>}
-        {d.guessed && <span className="chip bg-amber-100 text-amber-800">Email is a guess — check it</span>}
+        <span className="font-medium text-fg">
+          {d.followUp ? "Follow-up to" : "To"} {d.toName}
+        </span>
+        {d.inGmail && <span className="chip-sky">In Gmail drafts</span>}
+        {d.guessed && <span className="chip-amber">Email is a guess — check it</span>}
+        {dirty && <span className="chip-neutral animate-pop">Unsaved changes</span>}
       </div>
-      <input name="to" defaultValue={d.to} className="input font-mono" aria-label="To" />
+      <input name="to" defaultValue={d.to} className="input font-mono text-xs" aria-label="To" />
       <input name="subject" defaultValue={d.subject} className="input font-medium" aria-label="Subject" />
-      <textarea name="body" defaultValue={d.body} rows={9} className="input text-sm leading-relaxed" aria-label="Body" />
+      <textarea name="body" defaultValue={d.body} rows={8} className="input text-sm leading-relaxed" aria-label="Body" />
       <div className="flex flex-wrap items-center gap-2">
-        <select name="resumeId" defaultValue={d.resumeId ?? ""} className="input w-auto py-1.5 text-sm" aria-label="Resume">
-          <option value="">No attachment</option>
-          {resumes.map((r) => (
-            <option key={r.id} value={r.id}>
-              Attach: {r.label}
-            </option>
-          ))}
-        </select>
-        <button className="btn-ghost" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          className="btn-ghost"
-          disabled={pending}
+        <label className="relative flex items-center">
+          <Paperclip className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted" />
+          <select name="resumeId" defaultValue={d.resumeId ?? ""} className="input w-auto py-1.5 pl-8 text-sm" aria-label="Resume">
+            <option value="">No attachment</option>
+            {resumes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="submit" pending={saving} icon={<Check className="h-4 w-4" />}>
+          Save
+        </Button>
+        <Button
+          variant="quiet"
+          pending={discarding}
+          icon={<Trash2 className="h-4 w-4" />}
           onClick={() =>
-            start(async () => {
+            runDiscard(async () => {
               const r = await discardDraft(d.id);
-              if (r.error) setError(r.error);
-            })
+              if (!r.error) setLeaving(true);
+              return r;
+            }, { success: "Draft discarded" })
           }
         >
           Discard
-        </button>
+        </Button>
         <div className="ml-auto flex items-center gap-2">
           {confirming ? (
-            <>
-              <span className="text-sm text-zinc-600">Send to {d.to}?</span>
-              <button type="button" className="btn-ghost" onClick={() => setConfirming(false)}>
+            <span className="animate-pop flex items-center gap-2 rounded-xl bg-surface-2 py-1 pr-1 pl-3">
+              <span className="text-sm text-fg-2">Send to {d.to || "this address"}?</span>
+              <Button size="sm" variant="quiet" onClick={() => setConfirming(false)}>
                 No
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={pending}
+              </Button>
+              <Button
+                size="sm"
+                variant="accent"
+                pending={sending}
+                icon={<Send className="h-3.5 w-3.5" />}
                 onClick={() =>
-                  start(async () => {
-                    setError(null);
-                    // Save what's on screen first, so the edited version is what goes out.
-                    const saved = await saveDraft(d.id, null, new FormData(formRef.current!));
-                    const r = saved.error ? saved : await sendMessage(d.id);
-                    if (r.error) setError(r.error);
-                    setConfirming(false);
-                  })
+                  runSend(
+                    async () => {
+                      // Save what's on screen first, so the edited version is what goes out.
+                      const saved = await saveDraft(d.id, null, fd());
+                      if (saved.error) return saved;
+                      const r = await sendMessage(d.id);
+                      if (!r.error) setLeaving(true);
+                      return r;
+                    },
+                    { success: `Sent to ${d.toName} 🎉`, loading: "Sending…" },
+                  ).then(() => setConfirming(false))
                 }
               >
-                {pending ? "Sending…" : "Yes, send"}
-              </button>
-            </>
+                Yes, send
+              </Button>
+            </span>
           ) : (
-            <button
-              type="button"
-              className="btn-primary"
+            <Button
+              variant="accent"
               disabled={!gmailConnected}
               title={gmailConnected ? "Sends exactly what's shown above" : "Connect Gmail on the Profile page"}
-              onClick={() => setConfirming(true)}
+              icon={<Send className="h-4 w-4" />}
+              onClick={() => {
+                if (!gmailConnected) return toast.error("Connect Gmail on the Profile page first");
+                setConfirming(true);
+              }}
             >
               Send
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {state.ok && !saving && <p className="text-xs text-emerald-700">Saved{d.inGmail ? " (Gmail draft updated)" : ""}</p>}
-      {(state.error || error) && <p className="text-sm text-red-600">{state.error ?? error}</p>}
     </form>
   );
 }

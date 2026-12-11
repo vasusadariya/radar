@@ -1,23 +1,28 @@
 "use client";
 
-import { useActionState } from "react";
+import { Plus } from "lucide-react";
 import { createLead } from "@/app/actions";
+import { useAction } from "@/lib/use-action";
+import { Button } from "@/components/ui";
+import { PageHeader } from "@/components/page-header";
 
 export default function NewLeadPage() {
-  const [state, action, pending] = useActionState(createLead, {});
+  const [pending, run] = useAction();
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Add a lead</h1>
-        <p className="text-sm text-zinc-500">
-          For anything you found yourself — a hiring post, a referral, a company you want to target.
-        </p>
-      </div>
-      <form action={action} className="card space-y-4 p-5">
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Add a lead" subtitle="For anything you found yourself — a hiring post, a referral, a company you want to target." />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          run(() => createLead(null, fd), { success: `Added ${fd.get("company")}` });
+        }}
+        className="card space-y-5 p-5 sm:p-6"
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="company">Company *</label>
-            <input id="company" name="company" required className="input" />
+            <input id="company" name="company" required autoFocus className="input" />
           </div>
           <div>
             <label className="label" htmlFor="website">Website</label>
@@ -55,11 +60,10 @@ export default function NewLeadPage() {
             <textarea id="notes" name="notes" rows={3} className="input" />
           </div>
         </div>
-        {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-        <div className="flex justify-end">
-          <button className="btn-primary" disabled={pending}>
-            {pending ? "Saving…" : "Add lead"}
-          </button>
+        <div className="flex justify-end border-t border-line pt-4">
+          <Button type="submit" variant="accent" pending={pending} icon={<Plus className="h-4 w-4" />}>
+            {pending ? "Adding…" : "Add lead"}
+          </Button>
         </div>
       </form>
     </div>

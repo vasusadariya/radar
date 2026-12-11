@@ -6,6 +6,7 @@ import { gmailAccount, googleConfigured } from "@/lib/gmail";
 import { GmailCard } from "./gmail-card";
 import { ProfileForm } from "./profile-form";
 import { ResumeManager } from "./resume-manager";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,10 @@ export default async function ProfilePage({
   ]);
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-        <p className="text-sm text-zinc-500">
-          The scorer reads this on every lead, and the email drafter will too. Changing an answer re-tunes what Radar
-          surfaces — no code changes.
-        </p>
-      </div>
+      <PageHeader
+        title="Profile"
+        subtitle="The scorer reads this on every lead, and the email drafter does too. Change an answer and Radar re-tunes what it surfaces."
+      />
       <GmailCard account={gmail} configured={googleConfigured()} status={sp.gmail} detail={sp.detail} />
       <ResumeManager resumes={resumeRows} storageReady={storageConfigured()} />
       <ProfileForm profile={profile} />

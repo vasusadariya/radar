@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Clock, Inbox, MailCheck, Reply } from "lucide-react";
+import { EmptyState, PageHeader, Section } from "@/components/page-header";
+import { QuickLink } from "@/components/ui";
 import { after } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, companies, contacts, leads, messages } from "@/db";
@@ -39,96 +42,91 @@ export default async function OutreachPage() {
   const replies = rows.filter((r) => r.direction === "IN").slice(0, 10);
   const followUps = rows.filter((r) => r.isFollowUp && !r.sentAt);
 
+  const statusChip = (r: (typeof rows)[number]) =>
+    r.direction === "IN" ? (
+      <span className="chip-green">Reply</span>
+    ) : r.sentAt ? (
+      <span className="chip-sky">Sent</span>
+    ) : (
+      <span className="chip-amber">Draft</span>
+    );
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Outreach</h1>
-          <p className="text-sm text-zinc-500">
-            Every email drafted or sent, who it went to, and whether they replied. Replies are checked when you open this
-            page (every 20 min at most) and daily{lastCheck ? ` · last checked ${timeAgo(lastCheck)}` : ""}.
-          </p>
-        </div>
-        <CheckRepliesButton />
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Outreach"
+        subtitle={
+          <>
+            Every email drafted or sent, and who replied. Gmail is checked when you open this page (every 20 min at most) and daily
+            {lastCheck ? ` · last checked ${timeAgo(lastCheck)}` : ""}.
+          </>
+        }
+        actions={<CheckRepliesButton />}
+      />
 
       {replies.length > 0 && (
-        <section className="card p-4">
-          <h2 className="font-semibold">Replies</h2>
-          <ul className="mt-2 divide-y divide-zinc-100 text-sm">
+        <Section title="Replies" icon={<Reply className="h-4 w-4" />} className="border-emerald-500/30">
+          <ul className="stagger space-y-2">
             {replies.map((r) => (
-              <li key={r.id} className="py-2">
-                <Link href={`/leads/${r.leadId}`} className="font-medium hover:underline">
-                  {r.company}
-                </Link>{" "}
-                <span className="text-zinc-500">· {r.contact ?? "contact"} · {timeAgo(r.sentAt)}</span>
-                <p className="mt-0.5 text-zinc-700">{r.body}</p>
+              <li key={r.id}>
+                <QuickLink href={`/leads/${r.leadId}`} className="block rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 transition-colors hover:border-emerald-500/40">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-semibold text-fg">{r.company}</span>
+                    <span className="text-muted">· {r.contact ?? "contact"} · {timeAgo(r.sentAt)}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-fg-2">{r.body}</p>
+                </QuickLink>
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
       {followUps.length > 0 && (
-        <section className="card p-4">
-          <h2 className="font-semibold">Follow-ups to review ({followUps.length})</h2>
-          <p className="text-sm text-zinc-500">
-            No reply after {FOLLOW_UP_DAYS} days, so a short follow-up is waiting in the same Gmail thread. Review and send it
-            from the lead page.
+        <Section title={`Follow-ups to review (${followUps.length})`} icon={<Clock className="h-4 w-4" />}>
+          <p className="mb-2 text-sm text-muted">
+            No reply after {FOLLOW_UP_DAYS} days, so a short follow-up is waiting in the same Gmail thread.
           </p>
-          <ul className="mt-2 divide-y divide-zinc-100 text-sm">
+          <div className="flex flex-wrap gap-2">
             {followUps.map((r) => (
-              <li key={r.id} className="py-2">
-                <Link href={`/leads/${r.leadId}`} className="font-medium hover:underline">
-                  {r.company}
-                </Link>{" "}
-                <span className="text-zinc-500">· to {r.contact ?? "contact"}</span>
+              <QuickLink key={r.id} href={`/leads/${r.leadId}`} className="btn-ghost btn-sm h-8">
+                {r.company} <span className="text-muted">→ {r.contact ?? "contact"}</span>
+              </QuickLink>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {rows.length === 0 ? (
+        <EmptyState icon={<Inbox className="h-6 w-6" />} title="No emails yet" action={<Link href="/" className="btn-accent">Go to Radar</Link>}>
+          Run Easy Apply on a lead: it drafts each email with your resume attached, you review and send, and replies plus
+          3-day follow-ups show up here.
+        </EmptyState>
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+            <MailCheck className="h-4 w-4 text-muted" />
+            <h2 className="section-title">All emails</h2>
+            <span className="chip-neutral">{rows.length}</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <QuickLink
+                  href={`/leads/${r.leadId}`}
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-surface-2/60 sm:grid-cols-[180px_1fr_auto_90px]"
+                >
+                  <span className="truncate font-medium text-fg">{r.company}</span>
+                  <span className="order-3 col-span-2 truncate text-sm text-muted sm:order-none sm:col-span-1">
+                    {r.isFollowUp && <span className="chip-amber mr-1.5">Follow-up</span>}
+                    <span className="text-fg-2">{r.subject}</span> · {r.contact ?? r.email ?? "—"}
+                  </span>
+                  <span className="justify-self-end">{statusChip(r)}</span>
+                  <span className="hidden text-right text-xs text-muted sm:block">{timeAgo(r.sentAt ?? r.createdAt)}</span>
+                </QuickLink>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-      {rows.length === 0 ? (
-        <div className="card p-10 text-center">
-          <p className="font-medium">No emails yet</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
-            Phase 2 connects Gmail: Easy Apply drafts each email with your resume attached, you review and send, and
-            replies plus 3-day follow-ups show up here.
-          </p>
-        </div>
-      ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-zinc-200 text-left text-xs uppercase tracking-wide text-zinc-500">
-              <tr>
-                <th className="px-4 py-2">Company</th>
-                <th className="px-4 py-2">To</th>
-                <th className="px-4 py-2">Subject</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">When</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-2">
-                    <Link href={`/leads/${r.leadId}`} className="font-medium hover:underline">
-                      {r.company}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-zinc-600">{r.contact ?? r.email ?? "—"}</td>
-                  <td className="px-4 py-2">
-                    {r.isFollowUp && <span className="chip mr-1 bg-amber-100 text-amber-800">Follow-up</span>}
-                    {r.subject}
-                  </td>
-                  <td className="px-4 py-2 text-zinc-600">
-                    {r.direction === "IN" ? "Reply received" : r.sentAt ? "Sent" : "Draft"}
-                  </td>
-                  <td className="px-4 py-2 text-zinc-500">{timeAgo(r.sentAt ?? r.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
     </div>
