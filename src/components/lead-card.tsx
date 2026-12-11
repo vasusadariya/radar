@@ -47,10 +47,6 @@ export function LeadCard({ lead, company }: { lead: Lead; company: Company }) {
             </p>
           )}
         </div>
-        <div className="hidden items-center gap-1 sm:flex">
-          <StatusSelect leadId={lead.id} status={lead.status} compact />
-          {lead.status !== "DEAD" && <DismissButton leadId={lead.id} company={company.name} status={lead.status} />}
-        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
@@ -69,7 +65,7 @@ export function LeadCard({ lead, company }: { lead: Lead; company: Company }) {
             <span className="truncate">{company.domain}</span>
           </a>
         )}
-        <div className="ml-auto flex items-center gap-1 sm:hidden">
+        <div className="ml-auto flex items-center gap-1">
           <StatusSelect leadId={lead.id} status={lead.status} compact />
           {lead.status !== "DEAD" && <DismissButton leadId={lead.id} company={company.name} status={lead.status} />}
         </div>
