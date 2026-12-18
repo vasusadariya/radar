@@ -13,9 +13,9 @@ function Checks({
   options,
   selected,
 }: {
-  name: string;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  selected: string[];
+  readonly name: string;
+  readonly options: ReadonlyArray<{ value: string; label: string }>;
+  readonly selected: readonly string[];
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -32,7 +32,7 @@ function Checks({
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { readonly label: string; readonly hint?: string; readonly children: React.ReactNode }) {
   return (
     <div>
       <span className="label">{label}</span>
@@ -42,7 +42,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-export function ProfileForm({ profile: p }: { profile: Profile }) {
+export function ProfileForm({ profile: p }: { readonly profile: Profile }) {
   const [pending, run] = useAction();
   const [dirty, setDirty] = useState(false);
   const roles = ROLE_OPTIONS.map((r) => ({ value: r, label: r }));
