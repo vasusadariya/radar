@@ -30,7 +30,7 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   const s = timeText.toLowerCase().replace(/edited|•|·/g, " ").trim();
   if (!s) return null;
   if (/just now|now\b/.test(s)) return 0;
-  const m = s.match(/(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/);
+  const m = /(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/.exec(s);
   if (!m) return null;
   const n = Number(m[1]);
   const unit = m[2];
@@ -47,8 +47,11 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
 export function parseLikes(text: string): number | null {
   const m = text.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([km])?/i);
   if (!m) return null;
-  const n = Number(m[1]) * (m[2]?.toLowerCase() === "k" ? 1000 : m[2]?.toLowerCase() === "m" ? 1_000_000 : 1);
-  return Math.round(n);
+  const n = Number(m[1]);
+  let multiplier = 1;
+  if (m[2]?.toLowerCase() === "k") multiplier = 1000;
+  else if (m[2]?.toLowerCase() === "m") multiplier = 1_000_000;
+  return Math.round(n * multiplier);
 }
 
 export const PostAnalysis = z.object({
