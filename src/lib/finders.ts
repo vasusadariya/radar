@@ -25,7 +25,7 @@ export function splitName(full: string): { first: string; last: string } {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  return { first: parts[0] ?? "", last: parts.length > 1 ? parts[parts.length - 1] : "" };
+  return { first: parts[0] ?? "", last: parts.length > 1 ? (parts.at(-1) ?? "") : "" };
 }
 
 const ascii = (s: string) =>
