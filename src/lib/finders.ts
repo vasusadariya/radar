@@ -62,7 +62,7 @@ export const hunter: Finder = async ({ first, last, domain, company }) => {
     domain: d.domain ? String(d.domain).toLowerCase() : undefined,
     source: "HUNTER",
     verified: status === "valid",
-    note: `Hunter score ${d.score ?? "?"}${status ? `, ${status}` : ""}`,
+    note: `Hunter score ${d.score ?? "?"}` + (status ? `, ${status}` : ""),
   };
 };
 
