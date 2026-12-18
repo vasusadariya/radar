@@ -30,16 +30,21 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   const s = timeText.toLowerCase().replace(/edited|•|·/g, " ").trim();
   if (!s) return null;
   if (/just now|now\b/.test(s)) return 0;
-  const m = s.match(/(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  const unit = m[2];
-  if (unit.startsWith("mo")) return n * 24 * 30;
-  if (unit.startsWith("m")) return 0; // minutes
-  if (unit.startsWith("h")) return n;
-  if (unit.startsWith("d")) return n * 24;
-  if (unit.startsWith("w")) return n * 24 * 7;
-  if (unit.startsWith("y")) return n * 24 * 365;
+  const ageUnit = /(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/y;
+  // Scan each digit run once, then check only for a unit immediately after it and any whitespace.
+  for (const digits of s.matchAll(/(\d+)\s*/g)) {
+    ageUnit.lastIndex = digits.index + digits[0].length;
+    const m = ageUnit.exec(s);
+    if (!m) continue;
+    const n = Number(digits[1]);
+    const unit = m[1];
+    if (unit.startsWith("mo")) return n * 24 * 30;
+    if (unit.startsWith("m")) return 0; // minutes
+    if (unit.startsWith("h")) return n;
+    if (unit.startsWith("d")) return n * 24;
+    if (unit.startsWith("w")) return n * 24 * 7;
+    if (unit.startsWith("y")) return n * 24 * 365;
+  }
   return null;
 }
 
