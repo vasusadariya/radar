@@ -1,9 +1,9 @@
 /** Placeholder shown the instant you click a link, while the page loads. */
-export function Bar({ className = "" }: { className?: string }) {
+export function Bar({ className = "" }: Readonly<{ className?: string }>) {
   return <div className={`shimmer rounded-lg ${className}`} />;
 }
 
-export function PageSkeleton({ rows = 4, title = "w-40", stats = false }: { rows?: number; title?: string; stats?: boolean }) {
+export function PageSkeleton({ rows = 4, title = "w-40", stats = false }: Readonly<{ rows?: number; title?: string; stats?: boolean }>) {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading">
       <div className="space-y-2.5">
