@@ -11,7 +11,11 @@ import { getProfile } from "@/lib/profile";
 import { companyKey, domainFrom } from "@/lib/scoring";
 import { RESUME_BUCKET, ensureResumeBucket, storage } from "@/lib/storage";
 
-const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const str = (fd: FormData, k: string) => {
+  const value = fd.get(k);
+  if (value === null) return "";
+  return typeof value === "string" ? value.trim() : "[object File]";
+};
 const list = (fd: FormData, k: string) => fd.getAll(k).map(String).filter(Boolean);
 
 function revalidateLeads() {
