@@ -132,11 +132,12 @@ async function draftFollowUp(first: typeof messages.$inferSelect, thread: Thread
   const ours = thread.filter(isOurs);
   const inReplyTo = ours.at(-1)?.messageId ?? thread.at(-1)?.messageId ?? null;
   const firstName = c.name.split(/\s+/)[0];
+  const titleSuffix = c.title ? `, ${c.title}` : "";
 
   const out = await deps.llm(
     `Write a short follow-up to a cold email that got no reply after ${FOLLOW_UP_DAYS} days.
 
-ORIGINAL EMAIL (to ${c.name}${c.title ? `, ${c.title}` : ""}):
+ORIGINAL EMAIL (to ${c.name}${titleSuffix}):
 Subject: ${first.subject}
 ${first.body}
 
@@ -145,7 +146,8 @@ Return JSON {"body": "..."}`,
     FollowUp,
   );
   const sig = [deps.profile.fullName, deps.profile.portfolioUrl, deps.profile.githubUrl, deps.profile.linkedinUrl].filter(Boolean).join("\n");
-  const body = `${cleanBody(out.body)}${sig ? `\n\n${sig}` : ""}`;
+  const signatureSuffix = sig ? `\n\n${sig}` : "";
+  const body = `${cleanBody(out.body)}${signatureSuffix}`;
   const subject = /^re:/i.test(first.subject) ? first.subject : `Re: ${first.subject}`;
 
   const g = await deps.createDraft({ to: c.email, subject, body, threadId: first.gmailThreadId, inReplyTo });
