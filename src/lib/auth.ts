@@ -20,9 +20,9 @@ export async function sessionToken(): Promise<string | null> {
 export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
-  // Visit every UTF-16 index, even when codePointAt reads a surrogate pair.
+  // Equal lengths keep every UTF-16 index in bounds for both strings.
   for (let i = 0; i < a.length; i++) {
-    diff |= (a.codePointAt(i) ?? 0) ^ (b.codePointAt(i) ?? 0);
+    diff |= a.codePointAt(i)! ^ b.codePointAt(i)!;
   }
   return diff === 0;
 }
