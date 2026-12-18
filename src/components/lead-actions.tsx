@@ -6,7 +6,7 @@ import { deleteLead, saveLeadNotes } from "@/app/actions";
 import { useAction } from "@/lib/use-action";
 import { Button } from "./ui";
 
-export function NotesForm({ leadId, notes }: { leadId: string; notes: string }) {
+export function NotesForm({ leadId, notes }: Readonly<{ leadId: string; notes: string }>) {
   const [pending, run] = useAction();
   const [dirty, setDirty] = useState(false);
   return (
@@ -36,7 +36,7 @@ export function NotesForm({ leadId, notes }: { leadId: string; notes: string }) 
   );
 }
 
-export function DeleteLeadButton({ leadId, company }: { leadId: string; company: string }) {
+export function DeleteLeadButton({ leadId, company }: Readonly<{ leadId: string; company: string }>) {
   const [sure, setSure] = useState(false);
   const [pending, run] = useAction();
   if (!sure)
