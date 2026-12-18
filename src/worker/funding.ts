@@ -178,17 +178,28 @@ export async function ingestFunding(opts: {
         .values({ url: item.url, feed: item.feed, title: item.title, isFunding })
         .onConflictDoNothing();
       if (!isFunding || !ex) continue;
-      stats.fundingFound++;
-      const created = await saveFundingLead(item, ex, opts.profile, opts.now);
-      if (created) {
-        stats.leadsCreated++;
-        log(`+ ${ex.company} — ${ex.round ?? "round?"} ${ex.amount ?? ""}`.trim());
-      } else {
-        stats.duplicates++;
-      }
+      await recordFundingLead(item, ex, opts.profile, opts.now, stats, log);
     }
   }
   return stats;
+}
+
+async function recordFundingLead(
+  item: RawItem,
+  ex: Extracted,
+  profile: Profile,
+  now: Date | undefined,
+  stats: IngestStats,
+  log: (msg: string) => void,
+): Promise<void> {
+  stats.fundingFound++;
+  const created = await saveFundingLead(item, ex, profile, now);
+  if (created) {
+    stats.leadsCreated++;
+    log(`+ ${ex.company} — ${ex.round ?? "round?"} ${ex.amount ?? ""}`.trim());
+  } else {
+    stats.duplicates++;
+  }
 }
 
 async function saveFundingLead(item: RawItem, ex: Extracted, profile: Profile, now?: Date): Promise<boolean> {
