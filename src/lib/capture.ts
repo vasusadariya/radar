@@ -30,16 +30,22 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   const s = timeText.toLowerCase().replace(/edited|•|·/g, " ").trim();
   if (!s) return null;
   if (/just now|now\b/.test(s)) return 0;
-  const m = /(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/.exec(s);
-  if (!m) return null;
-  const n = Number(m[1]);
-  const unit = m[2];
-  if (unit.startsWith("mo")) return n * 24 * 30;
-  if (unit.startsWith("m")) return 0; // minutes
-  if (unit.startsWith("h")) return n;
-  if (unit.startsWith("d")) return n * 24;
-  if (unit.startsWith("w")) return n * 24 * 7;
-  if (unit.startsWith("y")) return n * 24 * 365;
+  // Consume each digit run once, even if no valid unit follows it.
+  const quantities = /(\d+)\s*/g;
+  const units = /(?:mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/y;
+  for (let quantity = quantities.exec(s); quantity; quantity = quantities.exec(s)) {
+    units.lastIndex = quantities.lastIndex;
+    const match = units.exec(s);
+    if (!match) continue;
+    const n = Number(quantity[1]);
+    const unit = match[0];
+    if (unit.startsWith("mo")) return n * 24 * 30;
+    if (unit.startsWith("m")) return 0; // minutes
+    if (unit.startsWith("h")) return n;
+    if (unit.startsWith("d")) return n * 24;
+    if (unit.startsWith("w")) return n * 24 * 7;
+    if (unit.startsWith("y")) return n * 24 * 365;
+  }
   return null;
 }
 
