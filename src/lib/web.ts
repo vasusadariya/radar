@@ -69,7 +69,13 @@ export function pickTeamPages(page: PageText, max = 2): string[] {
         return false;
       }
     })
-    .map((u) => ({ u, s: /\/(team|about|about-us|company|people|founders|leadership)\/?$/i.test(new URL(u).pathname) ? 2 : /careers|jobs/i.test(u) ? 1 : 0 }))
+    .map((u) => {
+      const path = new URL(u).pathname;
+      if (/\/(team|about|about-us|company|people|founders|leadership)\/?$/i.test(path)) {
+        return { u, s: 2 };
+      }
+      return { u, s: /careers|jobs/i.test(u) ? 1 : 0 };
+    })
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s);
   return scored.slice(0, max).map((x) => x.u);
