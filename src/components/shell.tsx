@@ -25,7 +25,7 @@ function NavIcon({ icon: Icon, className }: { icon: (typeof LINKS)[number]["icon
   return pending ? <Spinner className="h-4 w-4" /> : <Icon className={className} strokeWidth={2} />;
 }
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+export function Logo({ compact = false }: { readonly compact?: boolean }) {
   return (
     <Link href="/" className="group flex items-center gap-2.5 font-semibold tracking-tight">
       <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-xl bg-zinc-950 shadow-card ring-1 ring-white/10">
@@ -66,7 +66,7 @@ export function ThemeToggle() {
   );
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children }: { readonly children: React.ReactNode }) {
   const path = usePathname();
   if (path === "/login") return <>{children}</>;
 
