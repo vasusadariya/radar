@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ gmail?: string; detail?: string }>;
+  readonly searchParams: Promise<{ gmail?: string; detail?: string }>;
 }) {
   const sp = await searchParams;
   const [profile, resumeRows, gmail] = await Promise.all([
