@@ -1,23 +1,27 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { before, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
-// Load the private helper from its source without initializing Next.js or the DB.
-const actionsPath = resolve("src/app/actions.ts");
-const source = ts.createSourceFile(actionsPath, readFileSync(actionsPath, "utf8"), ts.ScriptTarget.Latest, true);
-const declaration = source.statements
-  .filter(ts.isVariableStatement)
-  .flatMap((statement) => [...statement.declarationList.declarations])
-  .find(({ name }) => ts.isIdentifier(name) && name.text === "str");
-assert.ok(declaration?.initializer, "expected str in src/app/actions.ts");
-const str = runInNewContext(
-  ts.transpile(`const ${declaration.getText(source)};\nstr;`),
-  {},
-  { filename: actionsPath },
-) as (fd: FormData, key: string) => string;
+let str: (fd: FormData, key: string) => string;
+
+before(() => {
+  // Load the private helper from its source without initializing Next.js or the DB.
+  const actionsPath = resolve("src/app/actions.ts");
+  const source = ts.createSourceFile(actionsPath, readFileSync(actionsPath, "utf8"), ts.ScriptTarget.Latest, true);
+  const declaration = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find(({ name }) => ts.isIdentifier(name) && name.text === "str");
+  assert.ok(declaration?.initializer, "expected str in src/app/actions.ts");
+  str = runInNewContext(
+    ts.transpile(`const ${declaration.getText(source)};\nstr;`),
+    {},
+    { filename: actionsPath },
+  );
+});
 
 test("str trims both ends of the first value for the requested key, preserving interior whitespace", () => {
   const fd = new FormData();
