@@ -6,7 +6,7 @@ import { RunButton } from "./run-button";
 import { ScoreRing } from "./score-ring";
 import { QuickLink } from "./ui";
 
-export function ScoreBadge({ score }: { score: number }) {
+export function ScoreBadge({ score }: { readonly score: number }) {
   return (
     <span className={`${scoreStyle(score)} tabular-nums`} title="Fit score (0–100)">
       {score}
@@ -14,7 +14,7 @@ export function ScoreBadge({ score }: { score: number }) {
   );
 }
 
-export function LeadCard({ lead, company }: { lead: Lead; company: Company }) {
+export function LeadCard({ lead, company }: { readonly lead: Lead; readonly company: Company }) {
   const details = [company.fundingRound, company.fundingAmount, company.sector, company.geo].filter(Boolean);
   const href = `/leads/${lead.id}`;
   return (
