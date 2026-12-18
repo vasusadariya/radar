@@ -1,5 +1,5 @@
 /** Fit score as a small ring that fills on first paint (pure CSS, server-renderable). */
-export function ScoreRing({ score, size = 40 }: { score: number; size?: number }) {
+export function ScoreRing({ score, size = 40 }: Readonly<{ score: number; size?: number }>) {
   const r = size / 2 - 3.5;
   const c = 2 * Math.PI * r;
   const color = score >= 75 ? "#10b981" : score >= 50 ? "#f59e0b" : "#9ca3af";
