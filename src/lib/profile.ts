@@ -29,5 +29,7 @@ export function profileForPrompt(p: Profile): string {
 }
 
 export function labelEmployment(t: string): string {
-  return t === "INTERNSHIP_6M" ? "6-month internship" : t === "FULL_TIME" ? "full-time" : t;
+  if (t === "INTERNSHIP_6M") return "6-month internship";
+  if (t === "FULL_TIME") return "full-time";
+  return t;
 }
