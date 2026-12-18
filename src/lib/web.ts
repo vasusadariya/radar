@@ -8,7 +8,7 @@ const MAX_BYTES = 1_500_000;
 export type PageText = { url: string; title: string; text: string; links: string[]; emails: string[] };
 
 export function htmlToText(html: string): { title: string; text: string } {
-  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").replace(/\s+/g, " ").trim();
   const text = html
     .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
