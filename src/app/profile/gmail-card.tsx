@@ -13,10 +13,10 @@ export function GmailCard({
   status,
   detail,
 }: {
-  account: { email: string | null } | null;
-  configured: boolean;
-  status?: string;
-  detail?: string;
+  readonly account: { email: string | null } | null;
+  readonly configured: boolean;
+  readonly status?: string;
+  readonly detail?: string;
 }) {
   const msg = status ? MESSAGES[status] : null;
   return (
