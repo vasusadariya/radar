@@ -21,6 +21,15 @@ export const CapturePayload = z.object({
 });
 export type CapturePayload = z.infer<typeof CapturePayload>;
 
+const hoursPerAgeUnit = new Map([
+  ["m", 0], ["min", 0], ["mins", 0], ["minute", 0], ["minutes", 0],
+  ["h", 1], ["hr", 1], ["hrs", 1], ["hour", 1], ["hours", 1],
+  ["d", 24], ["day", 24], ["days", 24],
+  ["w", 24 * 7], ["wk", 24 * 7], ["wks", 24 * 7], ["week", 24 * 7], ["weeks", 24 * 7],
+  ["mo", 24 * 30], ["month", 24 * 30], ["months", 24 * 30],
+  ["y", 24 * 365], ["yr", 24 * 365], ["yrs", 24 * 365], ["year", 24 * 365], ["years", 24 * 365],
+]);
+
 /** "3h", "• 1d •", "2w", "5m", "1mo", "3 hours ago", "Just now", or an ISO date -> hours. */
 export function parseAgeHours(timeText: string, postedAt: string, now = new Date()): number | null {
   if (postedAt) {
@@ -32,19 +41,15 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   if (/just now|now\b/.test(s)) return 0;
   // Consume each digit run once, even if no valid unit follows it.
   const quantities = /(\d+)\s*/g;
-  const units = /(?:mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/y;
+  // Unit aliases are at most seven letters; the boundary rejects longer words.
+  const units = /[a-z]{1,7}\b/y;
   for (let quantity = quantities.exec(s); quantity; quantity = quantities.exec(s)) {
     units.lastIndex = quantities.lastIndex;
     const match = units.exec(s);
     if (!match) continue;
-    const n = Number(quantity[1]);
-    const unit = match[0];
-    if (unit.startsWith("mo")) return n * 24 * 30;
-    if (unit.startsWith("m")) return 0; // minutes
-    if (unit.startsWith("h")) return n;
-    if (unit.startsWith("d")) return n * 24;
-    if (unit.startsWith("w")) return n * 24 * 7;
-    if (unit.startsWith("y")) return n * 24 * 365;
+    const hours = hoursPerAgeUnit.get(match[0]);
+    if (hours === undefined) continue;
+    return hours === 0 ? 0 : Number(quantity[1]) * hours;
   }
   return null;
 }
