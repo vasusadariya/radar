@@ -30,7 +30,7 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   const s = timeText.toLowerCase().replace(/edited|•|·/g, " ").trim();
   if (!s) return null;
   if (/just now|now\b/.test(s)) return 0;
-  const m = s.match(/(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/);
+  const m = /(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/.exec(s);
   if (!m) return null;
   const n = Number(m[1]);
   const unit = m[2];
