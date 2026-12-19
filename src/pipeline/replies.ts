@@ -74,13 +74,7 @@ export async function checkReplies(deps: ReplyDeps): Promise<ReplyStats> {
       continue;
     }
 
-    const reply = thread.find((m) => !isOurs(m) && m.internalDate > (first.sentAt?.getTime() ?? 0));
-    if (reply) {
-      await recordReply(first, reply);
-      for (const fu of known.filter((m) => m.isFollowUp && !m.sentAt)) {
-        if (fu.gmailDraftId) await deps.deleteDraft(fu.gmailDraftId).catch(() => {});
-        await db.delete(messages).where(eq(messages.id, fu.id));
-      }
+    if (await recordNewReply(first, thread, known, deps)) {
       stats.replies++;
       continue;
     }
@@ -103,6 +97,23 @@ export async function checkReplies(deps: ReplyDeps): Promise<ReplyStats> {
     .values({ key: LAST_CHECK_KEY, value: stats })
     .onConflictDoUpdate({ target: settings.key, set: { value: stats, updatedAt: now } });
   return stats;
+}
+
+async function recordNewReply(
+  first: typeof messages.$inferSelect,
+  thread: ThreadMessage[],
+  known: (typeof messages.$inferSelect)[],
+  deps: Pick<ReplyDeps, "deleteDraft">,
+): Promise<boolean> {
+  const reply = thread.find((m) => !isOurs(m) && m.internalDate > (first.sentAt?.getTime() ?? 0));
+  if (!reply) return false;
+
+  await recordReply(first, reply);
+  for (const fu of known.filter((m) => m.isFollowUp && !m.sentAt)) {
+    if (fu.gmailDraftId) await deps.deleteDraft(fu.gmailDraftId).catch(() => {});
+    await db.delete(messages).where(eq(messages.id, fu.id));
+  }
+  return true;
 }
 
 async function recordReply(first: typeof messages.$inferSelect, reply: ThreadMessage) {
