@@ -29,13 +29,13 @@ export function RunButton({
   runStep,
   runError,
   compact = false,
-}: {
+}: Readonly<{
   leadId: string;
   runState: string;
   runStep?: string | null;
   runError?: string | null;
   compact?: boolean;
-}) {
+}>) {
   const router = useRouter();
   const [pending, run] = useAction();
   const [live, setLive] = useState<Run>({ runState, runStep, runError });

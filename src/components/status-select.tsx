@@ -14,7 +14,7 @@ import { LEAD_STATUSES, STATUS_DOT, STATUS_LABEL, type LeadStatus } from "@/lib/
 type Ctx = { hidden: Set<string>; hide: (id: string) => void; show: (id: string) => void };
 const ListCtx = createContext<Ctx | null>(null);
 
-export function LeadList({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function LeadList({ children, className = "" }: { readonly children: ReactNode; readonly className?: string }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const hide = useCallback((id: string) => setHidden((h) => new Set(h).add(id)), []);
   const show = useCallback(
@@ -34,7 +34,7 @@ export function LeadList({ children, className = "" }: { children: ReactNode; cl
 }
 
 /** Wraps one card: plays a slide-out when dismissed, then unmounts. */
-export function LeadRow({ id, children }: { id: string; children: ReactNode }) {
+export function LeadRow({ id, children }: { readonly id: string; readonly children: ReactNode }) {
   const ctx = useContext(ListCtx);
   const isHidden = ctx?.hidden.has(id) ?? false;
   const [gone, setGone] = useState(false);
@@ -47,7 +47,7 @@ export function LeadRow({ id, children }: { id: string; children: ReactNode }) {
   return <div className={isHidden ? "leaving" : undefined}>{children}</div>;
 }
 
-export function DismissButton({ leadId, company, status }: { leadId: string; company: string; status: LeadStatus }) {
+export function DismissButton({ leadId, company, status }: { readonly leadId: string; readonly company: string; readonly status: LeadStatus }) {
   const ctx = useContext(ListCtx);
   const [busy, setBusy] = useState(false);
   const dismiss = async () => {
@@ -95,7 +95,7 @@ export function DismissButton({ leadId, company, status }: { leadId: string; com
 
 // ---------- status picker ----------
 
-export function StatusSelect({ leadId, status, compact = false }: { leadId: string; status: LeadStatus; compact?: boolean }) {
+export function StatusSelect({ leadId, status, compact = false }: { readonly leadId: string; readonly status: LeadStatus; readonly compact?: boolean }) {
   const [value, setValue] = useState<LeadStatus>(status);
   const [pending, run] = useAction();
   useEffect(() => setValue(status), [status]);

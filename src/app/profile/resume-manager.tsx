@@ -8,7 +8,7 @@ import { useAction } from "@/lib/use-action";
 import { Button } from "@/components/ui";
 import { ROLE_OPTIONS } from "./options";
 
-function ResumeRow({ r }: { r: Resume }) {
+function ResumeRow({ r }: Readonly<{ r: Resume }>) {
   const [busy, run] = useAction();
   const [sure, setSure] = useState(false);
   return (
@@ -51,7 +51,7 @@ function ResumeRow({ r }: { r: Resume }) {
   );
 }
 
-export function ResumeManager({ resumes, storageReady }: { resumes: Resume[]; storageReady: boolean }) {
+export function ResumeManager({ resumes, storageReady }: Readonly<{ resumes: Resume[]; storageReady: boolean }>) {
   const [pending, run] = useAction();
   const [fileName, setFileName] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);

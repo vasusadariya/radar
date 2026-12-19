@@ -18,7 +18,7 @@ export type KanbanCard = {
 
 const SOURCE_DOT = { FUNDING: "bg-violet-500", POST: "bg-sky-500", MANUAL: "bg-zinc-400" } as const;
 
-export function Kanban({ cards }: { cards: KanbanCard[] }) {
+export function Kanban({ cards }: { readonly cards: KanbanCard[] }) {
   const [, start] = useTransition();
   const [optimistic, move] = useOptimistic(cards, (state, { id, status }: { id: string; status: LeadStatus }) =>
     state.map((c) => (c.id === id ? { ...c, status } : c)),

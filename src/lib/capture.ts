@@ -21,6 +21,15 @@ export const CapturePayload = z.object({
 });
 export type CapturePayload = z.infer<typeof CapturePayload>;
 
+const hoursPerAgeUnit = new Map([
+  ["m", 0], ["min", 0], ["mins", 0], ["minute", 0], ["minutes", 0],
+  ["h", 1], ["hr", 1], ["hrs", 1], ["hour", 1], ["hours", 1],
+  ["d", 24], ["day", 24], ["days", 24],
+  ["w", 24 * 7], ["wk", 24 * 7], ["wks", 24 * 7], ["week", 24 * 7], ["weeks", 24 * 7],
+  ["mo", 24 * 30], ["month", 24 * 30], ["months", 24 * 30],
+  ["y", 24 * 365], ["yr", 24 * 365], ["yrs", 24 * 365], ["year", 24 * 365], ["years", 24 * 365],
+]);
+
 /** "3h", "• 1d •", "2w", "5m", "1mo", "3 hours ago", "Just now", or an ISO date -> hours. */
 export function parseAgeHours(timeText: string, postedAt: string, now = new Date()): number | null {
   if (postedAt) {
@@ -30,25 +39,33 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
   const s = timeText.toLowerCase().replace(/edited|•|·/g, " ").trim();
   if (!s) return null;
   if (/just now|now\b/.test(s)) return 0;
-  const m = s.match(/(\d+)\s*(mo|months?|m(?:in(?:ute)?s?)?|h(?:ours?|rs?)?|d(?:ays?)?|w(?:eeks?|ks?)?|y(?:ears?|rs?)?)\b/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  const unit = m[2];
-  if (unit.startsWith("mo")) return n * 24 * 30;
-  if (unit.startsWith("m")) return 0; // minutes
-  if (unit.startsWith("h")) return n;
-  if (unit.startsWith("d")) return n * 24;
-  if (unit.startsWith("w")) return n * 24 * 7;
-  if (unit.startsWith("y")) return n * 24 * 365;
+  // Consume each digit run once, even if no valid unit follows it.
+  const quantities = /(\d+)\s*/g;
+  // Unit aliases are at most seven letters; the boundary rejects longer words.
+  const units = /[a-z]{1,7}\b/y;
+  for (let quantity = quantities.exec(s); quantity; quantity = quantities.exec(s)) {
+    units.lastIndex = quantities.lastIndex;
+    const match = units.exec(s);
+    if (!match) continue;
+    const hours = hoursPerAgeUnit.get(match[0]);
+    if (hours === undefined) continue;
+    return hours === 0 ? 0 : Number(quantity[1]) * hours;
+  }
   return null;
 }
 
 /** "1,234", "1.2K", "87 reactions", "Like 45" -> number. */
 export function parseLikes(text: string): number | null {
-  const m = text.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([km])?/i);
+  const m = /(\d+(?:\.\d+)?)\s*([km])?/i.exec(text.replace(/,/g, ""));
   if (!m) return null;
-  const n = Number(m[1]) * (m[2]?.toLowerCase() === "k" ? 1000 : m[2]?.toLowerCase() === "m" ? 1_000_000 : 1);
-  return Math.round(n);
+  const suffix = m[2]?.toLowerCase();
+  let multiplier = 1;
+  if (suffix === "k") {
+    multiplier = 1000;
+  } else if (suffix === "m") {
+    multiplier = 1_000_000;
+  }
+  return Math.round(Number(m[1]) * multiplier);
 }
 
 export const PostAnalysis = z.object({

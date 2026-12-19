@@ -189,14 +189,33 @@ export async function findContacts(
 
 /** Drop any sign-off the model added anyway; the real signature is appended after. */
 export function cleanBody(body: string): string {
-  const lines = body.replace(/\r/g, "").trim().split("\n");
+  const [first, ...rest] = body.replace(/\r/g, "").trim().split("\n");
   // A sign-off is a short line that is ONLY the closing ("Best,", "Thanks, Vasu") — not a sentence that starts with "Thanks".
-  const signoff = /^(best|best regards|regards|kind regards|warm regards|thanks|thank you|cheers|sincerely)(?:[,!.]?|,\s*[A-Z][A-Za-z .]{0,30})$/i;
-  const at = lines.findIndex((l, i) => i > 0 && l.trim().length <= 40 && signoff.test(l.trim()));
-  const kept = at > 0 ? lines.slice(0, at) : lines;
-  // Inline sign-off on the last line ("... let's chat. Best, Engineer.")
+  const signoff = /^(best|best regards|regards|kind regards|warm regards|thanks|thank you|cheers|sincerely)(?:[,!.]?|,\s*[A-Z][A-Z .]{0,30})$/i;
+  const kept = [first];
+  for (const line of rest) {
+    const trimmed = line.trim();
+    if (trimmed.length <= 40 && signoff.test(trimmed)) break;
+    kept.push(line);
+  }
+  // Scan whole words, then check whitespace and the bounded suffix only at known offsets.
+  // Sticky matches prevent retries inside whitespace runs or later in the suffix.
   const last = kept.length - 1;
-  kept[last] = kept[last].replace(/\s+(best|regards|thanks|cheers)[,!]?\s+[\w .]{0,40}\.?$/i, "").trimEnd();
+  const line = kept[last];
+  const words = /\S+/g;
+  const whitespace = /\s+/y;
+  const nameSuffix = /[\w .]{0,40}\.?$/y;
+  for (let match = words.exec(line); match; match = words.exec(line)) {
+    const { 0: word, index } = match;
+    if (index === 0) continue;
+    if (!/^(?:best|regards|thanks|cheers)[,!]?$/i.test(word)) continue;
+    whitespace.lastIndex = index + word.length;
+    if (!whitespace.test(line)) continue;
+    nameSuffix.lastIndex = whitespace.lastIndex;
+    if (!nameSuffix.test(line)) continue;
+    kept[last] = line.slice(0, index);
+    break;
+  }
   return kept.join("\n").trim();
 }
 

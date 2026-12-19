@@ -10,10 +10,11 @@ export async function getProfile(): Promise<Profile> {
 
 /** Compact text the LLM reads to judge fit. Never includes the comp floor. */
 export function profileForPrompt(p: Profile): string {
+  const primaryRoleSuffix = p.primaryRole ? ` (primary: ${p.primaryRole})` : "";
   const lines = [
     p.fullName && `Name: ${p.fullName}`,
     p.headline && `Headline: ${p.headline}`,
-    p.targetRoles.length && `Target roles: ${p.targetRoles.join(", ")}${p.primaryRole ? ` (primary: ${p.primaryRole})` : ""}`,
+    p.targetRoles.length && `Target roles: ${p.targetRoles.join(", ")}${primaryRoleSuffix}`,
     p.employmentTypes.length && `Looking for: ${p.employmentTypes.map(labelEmployment).join(" and ")}`,
     p.leadWith && `Pitching preference: ${p.leadWith}`,
     p.earliestStart && `Earliest start: ${p.earliestStart}`,
@@ -29,5 +30,7 @@ export function profileForPrompt(p: Profile): string {
 }
 
 export function labelEmployment(t: string): string {
-  return t === "INTERNSHIP_6M" ? "6-month internship" : t === "FULL_TIME" ? "full-time" : t;
+  if (t === "INTERNSHIP_6M") return "6-month internship";
+  if (t === "FULL_TIME") return "full-time";
+  return t;
 }

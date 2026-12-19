@@ -38,12 +38,12 @@ function Stat({
   tone,
   suffix,
 }: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  href: string;
-  tone: string;
-  suffix?: string;
+  readonly label: string;
+  readonly value: number;
+  readonly icon: React.ReactNode;
+  readonly href: string;
+  readonly tone: string;
+  readonly suffix?: string;
 }) {
   return (
     <Link href={href} className="card card-hover group flex items-center gap-3.5 p-4">
@@ -62,7 +62,7 @@ function Stat({
 export default async function RadarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; source?: string; more?: string }>;
+  readonly searchParams: Promise<{ view?: string; source?: string; more?: string }>;
 }) {
   const sp = await searchParams;
   const view: View = sp.view && sp.view in VIEWS ? (sp.view as View) : "inbox";

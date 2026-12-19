@@ -25,7 +25,7 @@ export function splitName(full: string): { first: string; last: string } {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  return { first: parts[0] ?? "", last: parts.length > 1 ? parts[parts.length - 1] : "" };
+  return { first: parts[0] ?? "", last: parts.length > 1 ? (parts.at(-1) ?? "") : "" };
 }
 
 const ascii = (s: string) =>
@@ -57,12 +57,13 @@ export const hunter: Finder = async ({ first, last, domain, company }) => {
   const d = (await res.json())?.data;
   if (!d?.email) return null;
   const status = d.verification?.status;
+  const statusSuffix = status ? `, ${status}` : "";
   return {
     email: String(d.email).toLowerCase(),
     domain: d.domain ? String(d.domain).toLowerCase() : undefined,
     source: "HUNTER",
     verified: status === "valid",
-    note: `Hunter score ${d.score ?? "?"}${status ? `, ${status}` : ""}`,
+    note: `Hunter score ${d.score ?? "?"}${statusSuffix}`,
   };
 };
 

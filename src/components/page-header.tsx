@@ -5,12 +5,12 @@ export function PageHeader({
   subtitle,
   actions,
   eyebrow,
-}: {
+}: Readonly<{
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   eyebrow?: ReactNode;
-}) {
+}>) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
@@ -28,12 +28,12 @@ export function EmptyState({
   title,
   children,
   action,
-}: {
+}: Readonly<{
   icon?: ReactNode;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
-}) {
+}>) {
   return (
     <div className="card flex flex-col items-center px-6 py-14 text-center">
       {icon && (
@@ -54,13 +54,13 @@ export function Section({
   actions,
   children,
   className = "",
-}: {
+}: Readonly<{
   title?: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <section className={`card p-5 ${className}`}>
       {(title || actions) && (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
-export function Spinner({ className = "h-3.5 w-3.5" }: { className?: string }) {
+export function Spinner({ className = "h-3.5 w-3.5" }: { readonly className?: string }) {
   return (
     <span
       aria-hidden
@@ -77,7 +77,7 @@ export function QuickLink({ href, onMouseEnter, onTouchStart, onFocus, ...rest }
 }
 
 /** Animated count-up for headline numbers. */
-export function CountUp({ value, className = "" }: { value: number; className?: string }) {
+export function CountUp({ value, className = "" }: { readonly value: number; readonly className?: string }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     if (value === 0) return setShown(0);

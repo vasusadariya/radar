@@ -8,7 +8,7 @@ const MAX_BYTES = 1_500_000;
 export type PageText = { url: string; title: string; text: string; links: string[]; emails: string[] };
 
 export function htmlToText(html: string): { title: string; text: string } {
-  const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").replace(/\s+/g, " ").trim();
   const text = html
     .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
@@ -69,7 +69,13 @@ export function pickTeamPages(page: PageText, max = 2): string[] {
         return false;
       }
     })
-    .map((u) => ({ u, s: /\/(team|about|about-us|company|people|founders|leadership)\/?$/i.test(new URL(u).pathname) ? 2 : /careers|jobs/i.test(u) ? 1 : 0 }))
+    .map((u) => {
+      const path = new URL(u).pathname;
+      if (/\/(team|about|about-us|company|people|founders|leadership)\/?$/i.test(path)) {
+        return { u, s: 2 };
+      }
+      return { u, s: /careers|jobs/i.test(u) ? 1 : 0 };
+    })
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s);
   return scored.slice(0, max).map((x) => x.u);

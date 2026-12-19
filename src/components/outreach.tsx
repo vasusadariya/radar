@@ -41,7 +41,7 @@ function initials(name: string) {
     .join("");
 }
 
-function ContactRow({ c, leadId }: { c: Contact; leadId: string }) {
+function ContactRow({ c, leadId }: Readonly<{ c: Contact; leadId: string }>) {
   const [saving, runSave] = useAction();
   const [drafting, runDraft] = useAction();
   const [editing, setEditing] = useState(false);
@@ -112,7 +112,7 @@ function ContactRow({ c, leadId }: { c: Contact; leadId: string }) {
   );
 }
 
-export function ContactsPanel({ leadId, contacts }: { leadId: string; contacts: Contact[] }) {
+export function ContactsPanel({ leadId, contacts }: Readonly<{ leadId: string; contacts: Contact[] }>) {
   const [adding, run] = useAction();
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -179,11 +179,11 @@ export function DraftCard({
   d,
   resumes,
   gmailConnected,
-}: {
+}: Readonly<{
   d: Draft;
   resumes: { id: string; label: string }[];
   gmailConnected: boolean;
-}) {
+}>) {
   const [saving, runSave] = useAction();
   const [sending, runSend] = useAction();
   const [discarding, runDiscard] = useAction();

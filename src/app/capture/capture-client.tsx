@@ -114,7 +114,7 @@ function Install() {
   );
 }
 
-function Review({ payload }: { payload: CapturePayload }) {
+function Review({ payload }: { readonly payload: CapturePayload }) {
   const router = useRouter();
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
