@@ -13,6 +13,16 @@ type Messages = {
   loading?: string;
 };
 
+function notifyResult(r: Result, msg: Messages, id: ReturnType<typeof toast.loading> | undefined) {
+  if (r && typeof r === "object" && r.error) {
+    toast.error(r.error, { id });
+  } else {
+    const text = typeof msg.success === "function" ? msg.success(r) : msg.success;
+    if (text) toast.success(text, { id });
+    else if (id !== undefined) toast.dismiss(id);
+  }
+}
+
 /**
  * Wraps a server action so every click gets: an instant pending state for the
  * button, the global top progress bar, and a toast on success or failure.
@@ -27,13 +37,7 @@ export function useAction() {
           const id = msg.loading ? toast.loading(msg.loading) : undefined;
           try {
             const r = await fn();
-            if (r && typeof r === "object" && r.error) {
-              toast.error(r.error, { id });
-            } else {
-              const text = typeof msg.success === "function" ? msg.success(r) : msg.success;
-              if (text) toast.success(text, { id });
-              else if (id !== undefined) toast.dismiss(id);
-            }
+            notifyResult(r, msg, id);
             resolve(r);
           } catch (err) {
             // redirect() inside a server action throws on purpose; let Next handle it.
