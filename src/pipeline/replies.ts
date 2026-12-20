@@ -88,7 +88,8 @@ export async function checkReplies(deps: ReplyDeps): Promise<ReplyStats> {
     const due = first.sentAt && now.getTime() - first.sentAt.getTime() >= FOLLOW_UP_DAYS * 86_400_000;
     const hasFollowUp = known.some((m) => m.isFollowUp);
     const leadStatus = sent.find((s) => s.msg.id === first.id)!.leadStatus;
-    if (due && !hasFollowUp && leadStatus === "SENT" && stats.followUps < MAX_FOLLOW_UPS_PER_RUN) {
+    const canFollowUp = due && !hasFollowUp && leadStatus === "SENT" && stats.followUps < MAX_FOLLOW_UPS_PER_RUN;
+    if (canFollowUp) {
       try {
         await draftFollowUp(first, thread, deps);
         stats.followUps++;
