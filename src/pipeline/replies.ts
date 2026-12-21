@@ -35,6 +35,86 @@ export async function lastReplyCheck(): Promise<Date | null> {
   return row ? row.updatedAt : null;
 }
 
+type SentItem = {
+  msg: typeof messages.$inferSelect;
+  leadStatus: string;
+};
+
+async function processThread({
+  threadId,
+  sent,
+  inThread,
+  now,
+  deps,
+  stats,
+}: {
+  threadId: string;
+  sent: SentItem[];
+  inThread: (typeof messages.$inferSelect)[];
+  now: Date;
+  deps: ReplyDeps;
+  stats: ReplyStats;
+}) {
+  const sentItem = sent.find((s) => s.msg.gmailThreadId === threadId)!;
+  const first = sentItem.msg;
+  const known = inThread.filter((m) => m.gmailThreadId === threadId);
+  if (known.some((m) => m.direction === "IN")) return; // reply already logged
+  stats.threads++;
+
+  let thread: ThreadMessage[];
+  try {
+    thread = await deps.getThread(threadId);
+  } catch (err) {
+    stats.errors.push(`${threadId}: ${(err as Error).message}`);
+    return;
+  }
+
+  const reply = thread.find((m) => !isOurs(m) && m.internalDate > (first.sentAt?.getTime() ?? 0));
+  if (!reply) {
+    await handleNoReplyCandidate({ first, thread, known, now, deps, stats, threadId, leadStatus: sentItem.leadStatus });
+    return;
+  }
+
+  await recordReply(first, reply);
+  for (const fu of known.filter((m) => m.isFollowUp && !m.sentAt)) {
+    if (fu.gmailDraftId) await deps.deleteDraft(fu.gmailDraftId).catch(() => {});
+    await db.delete(messages).where(eq(messages.id, fu.id));
+  }
+  stats.replies++;
+}
+
+async function handleNoReplyCandidate({
+  first,
+  thread,
+  known,
+  now,
+  deps,
+  stats,
+  threadId,
+  leadStatus,
+}: {
+  first: typeof messages.$inferSelect;
+  thread: ThreadMessage[];
+  known: (typeof messages.$inferSelect)[];
+  now: Date;
+  deps: ReplyDeps;
+  stats: ReplyStats;
+  threadId: string;
+  leadStatus: string;
+}) {
+  const due = first.sentAt && now.getTime() - first.sentAt.getTime() >= FOLLOW_UP_DAYS * 86_400_000;
+  const hasFollowUp = known.some((m) => m.isFollowUp);
+  const eligible = due && !hasFollowUp && leadStatus === "SENT" && stats.followUps < MAX_FOLLOW_UPS_PER_RUN;
+  if (!eligible) return;
+
+  try {
+    await draftFollowUp(first, thread, deps);
+    stats.followUps++;
+  } catch (err) {
+    stats.errors.push(`follow-up ${threadId}: ${(err as Error).message.slice(0, 200)}`);
+  }
+}
+
 export async function checkReplies(deps: ReplyDeps): Promise<ReplyStats> {
   const now = deps.now ?? new Date();
   const stats: ReplyStats = { threads: 0, replies: 0, followUps: 0, errors: [] };
@@ -61,41 +141,7 @@ export async function checkReplies(deps: ReplyDeps): Promise<ReplyStats> {
     : [];
 
   for (const threadId of threadIds) {
-    const first = sent.find((s) => s.msg.gmailThreadId === threadId)!.msg;
-    const known = inThread.filter((m) => m.gmailThreadId === threadId);
-    if (known.some((m) => m.direction === "IN")) continue; // reply already logged
-    stats.threads++;
-
-    let thread: ThreadMessage[];
-    try {
-      thread = await deps.getThread(threadId);
-    } catch (err) {
-      stats.errors.push(`${threadId}: ${(err as Error).message}`);
-      continue;
-    }
-
-    const reply = thread.find((m) => !isOurs(m) && m.internalDate > (first.sentAt?.getTime() ?? 0));
-    if (reply) {
-      await recordReply(first, reply);
-      for (const fu of known.filter((m) => m.isFollowUp && !m.sentAt)) {
-        if (fu.gmailDraftId) await deps.deleteDraft(fu.gmailDraftId).catch(() => {});
-        await db.delete(messages).where(eq(messages.id, fu.id));
-      }
-      stats.replies++;
-      continue;
-    }
-
-    const due = first.sentAt && now.getTime() - first.sentAt.getTime() >= FOLLOW_UP_DAYS * 86_400_000;
-    const hasFollowUp = known.some((m) => m.isFollowUp);
-    const leadStatus = sent.find((s) => s.msg.id === first.id)!.leadStatus;
-    if (due && !hasFollowUp && leadStatus === "SENT" && stats.followUps < MAX_FOLLOW_UPS_PER_RUN) {
-      try {
-        await draftFollowUp(first, thread, deps);
-        stats.followUps++;
-      } catch (err) {
-        stats.errors.push(`follow-up ${threadId}: ${(err as Error).message.slice(0, 200)}`);
-      }
-    }
+    await processThread({ threadId, sent, inThread, now, deps, stats });
   }
 
   await db

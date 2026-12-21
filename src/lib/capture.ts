@@ -45,9 +45,16 @@ export function parseAgeHours(timeText: string, postedAt: string, now = new Date
 
 /** "1,234", "1.2K", "87 reactions", "Like 45" -> number. */
 export function parseLikes(text: string): number | null {
-  const m = text.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([km])?/i);
+  const m = /(\d+(?:\.\d+)?)\s*([km])?/i.exec(text.replace(/,/g, ""));
   if (!m) return null;
-  const n = Number(m[1]) * (m[2]?.toLowerCase() === "k" ? 1000 : m[2]?.toLowerCase() === "m" ? 1_000_000 : 1);
+  const rawUnit = m[2]?.toLowerCase();
+  let multiplier = 1;
+  if (rawUnit === "k") {
+    multiplier = 1000;
+  } else if (rawUnit === "m") {
+    multiplier = 1_000_000;
+  }
+  const n = Number(m[1]) * multiplier;
   return Math.round(n);
 }
 

@@ -191,7 +191,7 @@ export async function findContacts(
 export function cleanBody(body: string): string {
   const lines = body.replace(/\r/g, "").trim().split("\n");
   // A sign-off is a short line that is ONLY the closing ("Best,", "Thanks, Vasu") — not a sentence that starts with "Thanks".
-  const signoff = /^(best|best regards|regards|kind regards|warm regards|thanks|thank you|cheers|sincerely)(?:[,!.]?|,\s*[A-Z][A-Za-z .]{0,30})$/i;
+  const signoff = /^(?:best|best regards|regards|kind regards|warm regards|thanks|thank you|cheers|sincerely)(?:[,!.]?|,\s*[A-Z][A-Za-z .]{0,30})$/i;
   const at = lines.findIndex((l, i) => i > 0 && l.trim().length <= 40 && signoff.test(l.trim()));
   const kept = at > 0 ? lines.slice(0, at) : lines;
   // Inline sign-off on the last line ("... let's chat. Best, Engineer.")
