@@ -167,3 +167,28 @@ test("Eightfold reader: India, newest first", async () => {
     s.restore();
   }
 });
+
+test("Workday reader keeps the first page's total (page 2 reports 0)", async () => {
+  const page = (offset: number) => ({
+    total: offset === 0 ? 102 : 0,
+    jobPostings: Array.from({ length: 20 }, (_, i) => ({
+      title: `Job ${offset + i}`,
+      externalPath: `/job/IN---Pune-India/Job_REF${offset + i}`,
+      locationsText: "IN - Pune, India",
+      postedOn: "Posted Today",
+      bulletFields: [`REF${offset + i}`],
+    })),
+  });
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async (_input: string | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as { offset: number };
+    return new Response(JSON.stringify(page(body.offset)), { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const r = await listJobs("WORKDAY", { host: "visa.wd5.myworkdayjobs.com", tenant: "visa", site: "Visa", india: { param: "locationCountry", id: "IND" } });
+    assert.equal(r.total, 102);
+    assert.equal(r.jobs.length, 40);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});

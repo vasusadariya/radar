@@ -128,7 +128,7 @@ async function workdayList(cfg: Record<string, unknown>, pages = 2): Promise<Lis
   let total: number | null = null;
   for (let p = 0; p < pages; p++) {
     const r = await post({ appliedFacets: facets, limit: 20, offset: p * 20, searchText: "" });
-    total = r.total ?? total;
+    if (p === 0) total = r.total ?? null; // Workday only reports the total on the first page (later pages say 0)
     for (const j of r.jobPostings ?? []) {
       // Without an India facet, keep only Indian locations.
       if (!india && !/india|bengaluru|bangalore|mumbai|pune|hyderabad|chennai|gurugram|gurgaon|noida/i.test(j.locationsText ?? "")) continue;
