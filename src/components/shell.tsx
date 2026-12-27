@@ -3,11 +3,12 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Columns3, Crosshair, Mail, Moon, Plus, Radar, Sun, UserRound } from "lucide-react";
+import { BarChart3, Briefcase, Columns3, Crosshair, Mail, Moon, Plus, Radar, Sun, UserRound } from "lucide-react";
 import { Spinner } from "./ui";
 
 const LINKS = [
   { href: "/", label: "Radar", icon: Radar },
+  { href: "/jobs", label: "Jobs", icon: Briefcase },
   { href: "/pipeline", label: "Pipeline", icon: Columns3 },
   { href: "/outreach", label: "Outreach", icon: Mail },
   { href: "/capture", label: "Capture", icon: Crosshair },
@@ -124,14 +125,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         {LINKS.map((l) => {
           const active = isActive(path, l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`flex flex-col items-center gap-1 py-2 text-[10px] font-medium transition-colors active:scale-95 ${
+              className={`flex flex-col items-center gap-1 py-2 text-[9.5px] font-medium transition-colors active:scale-95 ${
                 active ? "text-accent" : "text-muted"
               }`}
             >

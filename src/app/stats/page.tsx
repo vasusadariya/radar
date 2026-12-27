@@ -12,6 +12,12 @@ export const dynamic = "force-dynamic";
 const CONTACTED: LeadStatus[] = ["SENT", "REPLIED", "INTERVIEW", "OFFER"];
 const RESPONDED: LeadStatus[] = ["REPLIED", "INTERVIEW", "OFFER"];
 
+/** Share of all leads in a stage, with a sliver shown for small non-zero counts. */
+function barWidth(n: number, total: number): number {
+  if (!total || !n) return 0;
+  return Math.max(1.5, (n / total) * 100);
+}
+
 export default async function StatsPage() {
   const since = new Date(Date.now() - 13 * 86_400_000);
   since.setHours(0, 0, 0, 0);
@@ -33,7 +39,7 @@ export default async function StatsPage() {
   const byStatus = Object.fromEntries(LEAD_STATUSES.map((s) => [s, 0])) as Record<LeadStatus, number>;
   for (const r of bySourceStatus) byStatus[r.status] += r.n;
 
-  const sources = (["FUNDING", "POST", "MANUAL"] as const).map((src) => {
+  const sources = (["FUNDING", "POST", "MNC", "MANUAL"] as const).map((src) => {
     const rows = bySourceStatus.filter((r) => r.source === src);
     const sum = (set: LeadStatus[]) => rows.filter((r) => set.includes(r.status)).reduce((a, r) => a + r.n, 0);
     const contacted = sum(CONTACTED);
@@ -57,6 +63,7 @@ export default async function StatsPage() {
   const SRC_TONE = {
     FUNDING: "from-violet-500/15 text-violet-600 dark:text-violet-300",
     POST: "from-sky-500/15 text-sky-600 dark:text-sky-300",
+    MNC: "from-emerald-500/15 text-emerald-600 dark:text-emerald-300",
     MANUAL: "from-zinc-500/15 text-fg-2",
   } as const;
 
@@ -66,7 +73,7 @@ export default async function StatsPage() {
 
       <Section title="Which channel converts" icon={<Activity className="h-4 w-4" />}>
         <p className="-mt-1 mb-4 text-sm text-muted">Reply rate = replied, interviewing or offer ÷ contacted.</p>
-        <div className="stagger grid gap-3 sm:grid-cols-3">
+        <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {sources.map((s) => (
             <div key={s.src} className={`rounded-2xl border border-line bg-gradient-to-br to-transparent p-4 ${SRC_TONE[s.src]}`}>
               <p className="text-sm font-medium">{SOURCE_LABEL[s.src]}</p>
@@ -116,7 +123,7 @@ export default async function StatsPage() {
                 <div
                   className={`h-2 origin-left rounded-full ${STATUS_DOT[s]}`}
                   style={{
-                    width: `${total ? Math.max(byStatus[s] ? 1.5 : 0, (byStatus[s] / total) * 100) : 0}%`,
+                    width: `${barWidth(byStatus[s], total)}%`,
                     animation: `grow-x 0.8s cubic-bezier(0.2,0.8,0.2,1) ${i * 40}ms both`,
                   }}
                 />

@@ -7,11 +7,12 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-export const leadSource = pgEnum("lead_source", ["POST", "FUNDING", "MANUAL"]);
+export const leadSource = pgEnum("lead_source", ["POST", "FUNDING", "MANUAL", "MNC"]);
 
 import { LEAD_STATUSES } from "../lib/statuses";
 export { LEAD_STATUSES, type LeadStatus } from "../lib/statuses";
@@ -222,3 +223,81 @@ export type Company = typeof companies.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
 export type Resume = typeof resumes.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// MNC job watcher
+// ---------------------------------------------------------------------------
+
+export const atsKind = pgEnum("ats_kind", ["WORKDAY", "ORACLE", "EIGHTFOLD"]);
+export const jobLevel = pgEnum("job_level", ["INTERN_6M", "INTERN", "FRESHER", "EXPERIENCED", "UNKNOWN"]);
+
+/** A big company whose careers site Radar watches. Shared catalog (not per-user). */
+export const employers = pgTable("employers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  ats: atsKind("ats").notNull(),
+  // reader config, e.g. {host, tenant, site} for Workday; cached India filter lives here too
+  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+  careersUrl: text("careers_url"),
+  enabled: boolean("enabled").default(true).notNull(),
+  baselined: boolean("baselined").default(false).notNull(), // first scan done (no alerts for pre-existing jobs)
+  lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+  lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  openJobs: integer("open_jobs"), // India total reported by the site
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** One job posting, stored once and shared by everyone who matches it. */
+export const jobPostings = pgTable(
+  "job_postings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    employerId: uuid("employer_id")
+      .notNull()
+      .references(() => employers.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(),
+    title: text("title").notNull(),
+    location: text("location"),
+    cities: text("cities").array().notNull().default([]),
+    url: text("url").notNull(),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    description: text("description"),
+    level: jobLevel("level").default("UNKNOWN").notNull(),
+    experienceMin: integer("experience_min"),
+    roleFamily: text("role_family"),
+    fresher: boolean("fresher"), // null = not classified yet
+    classifyReason: text("classify_reason"),
+    classifiedAt: timestamp("classified_at", { withTimezone: true }),
+    fromBaseline: boolean("from_baseline").default(false).notNull(),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    savedLeadId: uuid("saved_lead_id"),
+    dismissed: boolean("dismissed").default(false).notNull(),
+  },
+  (t) => [
+    uniqueIndex("job_postings_employer_ext").on(t.employerId, t.externalId),
+    index("job_postings_first_seen").on(t.firstSeenAt),
+  ],
+);
+
+/** Every alert sent (or held for the morning digest) — also stops duplicates. */
+export const notifications = pgTable("notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  jobId: uuid("job_id").references(() => jobPostings.id, { onDelete: "cascade" }),
+  channel: text("channel").notNull(), // telegram | push | digest
+  status: text("status").notNull(), // sent | failed | deferred
+  error: text("error"),
+  createdAt: createdAt(),
+});
+
+export const employersRelations = relations(employers, ({ many }) => ({ jobs: many(jobPostings) }));
+export const jobPostingsRelations = relations(jobPostings, ({ one }) => ({
+  employer: one(employers, { fields: [jobPostings.employerId], references: [employers.id] }),
+}));
+
+export type Employer = typeof employers.$inferSelect;
+export type JobPosting = typeof jobPostings.$inferSelect;

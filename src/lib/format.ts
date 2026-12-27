@@ -11,12 +11,13 @@ export function timeAgo(date: Date | string | null | undefined, now = new Date()
 
 export { STATUS_LABEL } from "./statuses";
 
-export const SOURCE_LABEL = { FUNDING: "Funding", POST: "Hiring post", MANUAL: "Manual" } as const;
+export const SOURCE_LABEL = { FUNDING: "Funding", POST: "Hiring post", MANUAL: "Manual", MNC: "MNC job" } as const;
 
 export const SOURCE_STYLE = {
   FUNDING: "chip-violet",
   POST: "chip-sky",
   MANUAL: "chip-neutral",
+  MNC: "chip-green",
 } as const;
 
 export function scoreStyle(score: number): string {

@@ -16,7 +16,7 @@ const VIEWS = {
   active: { label: "Active", hint: "Everything not dismissed" },
   all: { label: "All", hint: "Including dismissed" },
 } as const;
-const SOURCES = { any: "All sources", FUNDING: "Funding", POST: "Hiring posts", MANUAL: "Manual" } as const;
+const SOURCES = { any: "All sources", FUNDING: "Funding", POST: "Hiring posts", MANUAL: "Manual", MNC: "MNC jobs" } as const;
 const PAGE = 30;
 const DAILY_CAP = Number(process.env.DAILY_SEND_CAP) || 15;
 

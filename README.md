@@ -79,3 +79,13 @@ src/app/                pages + server actions
 `extension/` is a Manifest V3 extension that adds a **Radar** button to every LinkedIn and X post, plus Alt+Shift+R and a right-click "Save to Radar". It opens `/capture#…` exactly like the bookmarklet; it never calls LinkedIn/X or Radar's API itself.
 
 After changing anything in `extension/`, rebuild the downloadable zip: `node scripts/build-extension.mjs` (writes `public/radar-extension.zip`, served at `/radar-extension.zip` behind login).
+
+## MNC job alerts (Jobs page)
+
+Radar watches big companies' careers sites (Workday, Oracle Recruiting Cloud, Eightfold) for new India jobs every 10 minutes
+(`.github/workflows/watch-mnc.yml` → `npm run watch:mnc`). The first check of a company only remembers what's already open;
+after that, every new job is labelled (fresher / 6-month intern / experienced, role, city — rules first, AI only when unclear)
+and matching ones are sent to Telegram and to phone/laptop notifications. Settings live on **Jobs → Alerts**.
+
+Env: `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Vercel + GitHub secrets).
+Add a company on **Jobs → Companies** by pasting its careers page or any job's Apply link.

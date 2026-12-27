@@ -13,10 +13,16 @@ export type KanbanCard = {
   company: string;
   title: string;
   score: number;
-  source: "FUNDING" | "POST" | "MANUAL";
+  source: "FUNDING" | "POST" | "MANUAL" | "MNC";
 };
 
-const SOURCE_DOT = { FUNDING: "bg-violet-500", POST: "bg-sky-500", MANUAL: "bg-zinc-400" } as const;
+const SOURCE_DOT = { FUNDING: "bg-violet-500", POST: "bg-sky-500", MANUAL: "bg-zinc-400", MNC: "bg-emerald-500" } as const;
+
+function scoreTone(score: number): string {
+  if (score >= 75) return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300";
+  if (score >= 50) return "bg-amber-500/10 text-amber-600 dark:text-amber-300";
+  return "bg-surface-2 text-muted";
+}
 
 export function Kanban({ cards }: { cards: KanbanCard[] }) {
   const [, start] = useTransition();
@@ -98,9 +104,7 @@ export function Kanban({ cards }: { cards: KanbanCard[] }) {
                         {c.company}
                       </QuickLink>
                       <span
-                        className={`ml-auto rounded-md px-1.5 text-[11px] font-semibold tabular-nums ${
-                          c.score >= 75 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" : c.score >= 50 ? "bg-amber-500/10 text-amber-600 dark:text-amber-300" : "bg-surface-2 text-muted"
-                        }`}
+                        className={`ml-auto rounded-md px-1.5 text-[11px] font-semibold tabular-nums ${scoreTone(c.score)}`}
                       >
                         {c.score}
                       </span>
