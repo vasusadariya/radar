@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { setLeadStatus } from "@/app/actions";
-import { LEAD_STATUSES, STATUS_DOT, STATUS_LABEL, type LeadStatus } from "@/lib/statuses";
+import { STATUS_DOT, STATUS_LABEL, type LeadStatus } from "@/lib/statuses";
 import { startBusy } from "./progress";
 import { QuickLink } from "./ui";
 
@@ -24,7 +24,7 @@ function scoreTone(score: number): string {
   return "bg-surface-2 text-muted";
 }
 
-export function Kanban({ cards }: { cards: KanbanCard[] }) {
+export function Kanban({ cards, stages }: { cards: KanbanCard[]; stages: readonly LeadStatus[] }) {
   const [, start] = useTransition();
   const [optimistic, move] = useOptimistic(cards, (state, { id, status }: { id: string; status: LeadStatus }) =>
     state.map((c) => (c.id === id ? { ...c, status } : c)),
@@ -57,7 +57,7 @@ export function Kanban({ cards }: { cards: KanbanCard[] }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
       <div className="flex min-w-max gap-3">
-        {LEAD_STATUSES.map((status) => {
+        {stages.map((status) => {
           const col = optimistic.filter((c) => c.status === status);
           const isOver = over === status;
           return (

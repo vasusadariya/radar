@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Trash2 } from "lucide-react";
-import { deleteLead, saveLeadNotes } from "@/app/actions";
+import { deleteLead, saveLeadNotes, saveTracking } from "@/app/actions";
 import { useAction } from "@/lib/use-action";
 import { Button } from "./ui";
 
@@ -57,5 +57,53 @@ export function DeleteLeadButton({ leadId, company }: { leadId: string; company:
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Job ID + next step (e.g. "HackerRank test" on a date) — drives reminders and the Google Sheet. */
+export function TrackingForm({
+  leadId,
+  jobRef,
+  nextStep,
+  nextStepAt,
+  appliedAt,
+}: {
+  leadId: string;
+  jobRef: string;
+  nextStep: string;
+  nextStepAt: string;
+  appliedAt: string | null;
+}) {
+  const [pending, run] = useAction();
+  const [dirty, setDirty] = useState(false);
+  return (
+    <form
+      onChange={() => setDirty(true)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        run(() => saveTracking(leadId, fd), { success: "Saved" }).then(() => setDirty(false));
+      }}
+      className="space-y-2.5 border-t border-line pt-4"
+    >
+      {appliedAt && <p className="text-xs text-muted">Applied on {appliedAt}</p>}
+      <label className="block">
+        <span className="mb-1 block text-xs text-muted">Job ID</span>
+        <input name="jobRef" defaultValue={jobRef} className="input py-1.5 font-mono text-xs" placeholder="e.g. REF092028W" />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs text-muted">Next step</span>
+        <input name="nextStep" defaultValue={nextStep} className="input py-1.5 text-sm" placeholder="e.g. HackerRank test, Round 1" />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs text-muted">When (IST) — you get a reminder the day before</span>
+        <input name="nextStepAt" type="datetime-local" defaultValue={nextStepAt} className="input py-1.5 text-sm" />
+      </label>
+      {dirty && (
+        <Button type="submit" size="sm" variant="primary" pending={pending} icon={<Check className="h-3.5 w-3.5" />}>
+          Save
+        </Button>
+      )}
+    </form>
   );
 }

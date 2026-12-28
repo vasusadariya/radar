@@ -3,6 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { syncSheet } from "@/tracking/sheet";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, companies, events, leads, profile, resumes, LEAD_STATUSES } from "@/db";
@@ -15,7 +17,7 @@ const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const list = (fd: FormData, k: string) => fd.getAll(k).map(String).filter(Boolean);
 
 function revalidateLeads() {
-  for (const p of ["/", "/pipeline", "/stats"]) revalidatePath(p);
+  for (const p of ["/", "/pipeline", "/stats", "/tracker"]) revalidatePath(p);
 }
 
 // ---------- auth ----------
@@ -49,12 +51,35 @@ export async function setLeadStatus(leadId: string, status: string) {
   const next = StatusSchema.parse(status);
   const [current] = await db.select({ status: leads.status }).from(leads).where(eq(leads.id, leadId));
   if (!current || current.status === next) return;
+  const now = new Date();
   await db.transaction(async (tx) => {
-    await tx.update(leads).set({ status: next }).where(eq(leads.id, leadId));
+    await tx
+      .update(leads)
+      .set({ status: next, lastActivityAt: now, ...(next === "APPLIED" ? { appliedAt: now } : {}) })
+      .where(eq(leads.id, leadId));
     await tx.insert(events).values({ leadId, type: "STATUS_CHANGED", meta: { from: current.status, to: next } });
   });
+  after(() => syncSheet().catch(() => {})); // keep the Google Sheet in step
   revalidateLeads();
   revalidatePath(`/leads/${leadId}`);
+}
+
+/** Next step (e.g. "HackerRank test") with an optional date/time, plus the company's job ID. */
+export async function saveTracking(leadId: string, fd: FormData) {
+  const when = str(fd, "nextStepAt");
+  const at = when ? new Date(`${when}:00+05:30`) : null;
+  await db
+    .update(leads)
+    .set({
+      nextStep: str(fd, "nextStep") || null,
+      nextStepAt: at && !Number.isNaN(at.getTime()) ? at : null,
+      jobRef: str(fd, "jobRef") || null,
+      lastActivityAt: new Date(),
+    })
+    .where(eq(leads.id, leadId));
+  after(() => syncSheet().catch(() => {}));
+  revalidatePath(`/leads/${leadId}`);
+  revalidatePath("/tracker");
 }
 
 export async function saveLeadNotes(leadId: string, fd: FormData) {

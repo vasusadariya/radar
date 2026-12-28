@@ -12,7 +12,9 @@ export function GmailCard({
   configured,
   status,
   detail,
+  needsSheets = false,
 }: {
+  needsSheets?: boolean;
   account: { email: string | null } | null;
   configured: boolean;
   status?: string;
@@ -47,6 +49,15 @@ export function GmailCard({
           <span className="text-sm font-medium text-fg">{account.email ?? "your Google account"}</span>
           <span className="chip-green">Connected</span>
           <DisconnectGmail />
+          {needsSheets && (
+            <p className="w-full text-xs text-amber-700 dark:text-amber-300">
+              New: Radar can keep a live Google Sheet of your applications.{" "}
+              <a href="/api/google/connect" className="font-medium underline underline-offset-2">
+                Reconnect Google
+              </a>{" "}
+              once to allow it (Radar can only touch the sheet it creates).
+            </p>
+          )}
         </div>
       ) : (
         <a href="/api/google/connect" className="btn-accent">

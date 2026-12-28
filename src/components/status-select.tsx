@@ -7,7 +7,7 @@ import { setLeadStatus } from "@/app/actions";
 import { useAction } from "@/lib/use-action";
 import { startBusy } from "./progress";
 import { Spinner } from "./ui";
-import { LEAD_STATUSES, STATUS_DOT, STATUS_LABEL, type LeadStatus } from "@/lib/statuses";
+import { STATUS_DOT, STATUS_LABEL, TRACK_STAGES, type LeadStatus, type Track } from "@/lib/statuses";
 
 // ---------- list that can hide a card instantly (optimistic dismiss + undo) ----------
 
@@ -95,7 +95,18 @@ export function DismissButton({ leadId, company, status }: { leadId: string; com
 
 // ---------- status picker ----------
 
-export function StatusSelect({ leadId, status, compact = false }: { leadId: string; status: LeadStatus; compact?: boolean }) {
+export function StatusSelect({
+  leadId,
+  status,
+  compact = false,
+  track = "STARTUP",
+}: {
+  leadId: string;
+  status: LeadStatus;
+  compact?: boolean;
+  track?: Track;
+}) {
+  const options = TRACK_STAGES[track].includes(status) ? TRACK_STAGES[track] : [status, ...TRACK_STAGES[track]];
   const [value, setValue] = useState<LeadStatus>(status);
   const [pending, run] = useAction();
   useEffect(() => setValue(status), [status]);
@@ -125,7 +136,7 @@ export function StatusSelect({ leadId, status, compact = false }: { leadId: stri
         }}
         className="absolute inset-0 cursor-pointer opacity-0"
       >
-        {LEAD_STATUSES.map((s) => (
+        {options.map((s) => (
           <option key={s} value={s}>
             {STATUS_LABEL[s]}
           </option>

@@ -6,12 +6,12 @@ import { db, companies, contacts, events, leads, messages, resumes } from "@/db"
 import { StatusSelect } from "@/components/status-select";
 import { RunButton } from "@/components/run-button";
 import { ContactsPanel, DraftCard } from "@/components/outreach";
-import { DeleteLeadButton, NotesForm } from "@/components/lead-actions";
+import { DeleteLeadButton, NotesForm, TrackingForm } from "@/components/lead-actions";
 import { ScoreRing } from "@/components/score-ring";
 import { Section } from "@/components/page-header";
 import { gmailAccount } from "@/lib/gmail";
 import { SOURCE_LABEL, SOURCE_STYLE, STATUS_LABEL, timeAgo } from "@/lib/format";
-import { STATUS_DOT } from "@/lib/statuses";
+import { STATUS_DOT, trackOf } from "@/lib/statuses";
 import type { LeadStatus } from "@/lib/statuses";
 
 export const dynamic = "force-dynamic";
@@ -204,8 +204,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <section className="card space-y-4 p-5">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-fg-2">Status</span>
-            <StatusSelect leadId={lead.id} status={lead.status} />
+            <StatusSelect leadId={lead.id} status={lead.status} track={trackOf(lead.source)} />
           </div>
+          <TrackingForm
+            leadId={lead.id}
+            jobRef={lead.jobRef ?? ""}
+            nextStep={lead.nextStep ?? ""}
+            nextStepAt={lead.nextStepAt ? new Date(lead.nextStepAt.getTime() + 330 * 60_000).toISOString().slice(0, 16) : ""}
+            appliedAt={lead.appliedAt ? lead.appliedAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }) : null}
+          />
           {facts.some(([, v]) => v) && (
             <dl className="space-y-2 border-t border-line pt-4 text-sm">
               {facts

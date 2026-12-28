@@ -2,6 +2,7 @@ import { ArrowUpRight, Globe, Sparkles } from "lucide-react";
 import type { Company, Lead } from "@/db/schema";
 import { SOURCE_LABEL, SOURCE_STYLE, scoreStyle, timeAgo } from "@/lib/format";
 import { DismissButton, StatusSelect } from "./status-select";
+import { trackOf } from "@/lib/statuses";
 import { RunButton } from "./run-button";
 import { ScoreRing } from "./score-ring";
 import { QuickLink } from "./ui";
@@ -66,7 +67,7 @@ export function LeadCard({ lead, company }: { lead: Lead; company: Company }) {
           </a>
         )}
         <div className="ml-auto flex items-center gap-1">
-          <StatusSelect leadId={lead.id} status={lead.status} compact />
+          <StatusSelect leadId={lead.id} status={lead.status} track={trackOf(lead.source)} compact />
           {lead.status !== "DEAD" && <DismissButton leadId={lead.id} company={company.name} status={lead.status} />}
         </div>
       </div>

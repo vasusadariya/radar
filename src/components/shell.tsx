@@ -3,18 +3,22 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Briefcase, Columns3, Crosshair, Mail, Moon, Plus, Radar, Sun, UserRound } from "lucide-react";
+import { BarChart3, Briefcase, Columns3, Crosshair, ListChecks, Mail, Moon, Plus, Radar, Sun, UserRound } from "lucide-react";
 import { Spinner } from "./ui";
 
 const LINKS = [
   { href: "/", label: "Radar", icon: Radar },
   { href: "/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/tracker", label: "Tracker", icon: ListChecks },
   { href: "/pipeline", label: "Pipeline", icon: Columns3 },
   { href: "/outreach", label: "Outreach", icon: Mail },
   { href: "/capture", label: "Capture", icon: Crosshair },
   { href: "/stats", label: "Stats", icon: BarChart3 },
   { href: "/profile", label: "Profile", icon: UserRound },
 ] as const;
+
+/** The phone tab bar fits six; Capture and Stats stay in the desktop sidebar. */
+const MOBILE = new Set(["/", "/jobs", "/tracker", "/pipeline", "/outreach", "/profile"]);
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" || path.startsWith("/leads/") && path !== "/leads/new" : path.startsWith(href);
@@ -125,8 +129,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        {LINKS.map((l) => {
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        {LINKS.filter((l) => MOBILE.has(l.href)).map((l) => {
           const active = isActive(path, l.href);
           return (
             <Link

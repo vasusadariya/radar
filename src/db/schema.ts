@@ -73,6 +73,13 @@ export const leads = pgTable(
     status: leadStatus("status").default("NEW").notNull(),
     brief: text("brief"),
     notes: text("notes"),
+    // Tracking (Phase 2)
+    jobPostingId: uuid("job_posting_id"),
+    jobRef: text("job_ref"), // the company's job ID, e.g. REF092028W
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    nextStep: text("next_step"), // e.g. "HackerRank test", "Interview round 1"
+    nextStepAt: timestamp("next_step_at", { withTimezone: true }),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
     // Easy Apply run state: idle | running | done | error. runStep is the human-readable current step.
     runState: text("run_state").default("idle").notNull(),
     runStep: text("run_step"),
@@ -301,3 +308,48 @@ export const jobPostingsRelations = relations(jobPostings, ({ one }) => ({
 
 export type Employer = typeof employers.$inferSelect;
 export type JobPosting = typeof jobPostings.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Application tracking
+// ---------------------------------------------------------------------------
+
+/** Each job-related email Radar read, what it decided, and which application it updated. */
+export const mailEvents = pgTable(
+  "mail_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    gmailId: text("gmail_id").notNull(),
+    threadId: text("thread_id"),
+    fromAddr: text("from_addr"),
+    subject: text("subject"),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    kind: text("kind").notNull(), // APPLIED | ONLINE_TEST | INTERVIEW | REJECTED | OFFER | OTHER
+    company: text("company"),
+    jobTitle: text("job_title"),
+    jobRef: text("job_ref"),
+    eventAt: timestamp("event_at", { withTimezone: true }), // test deadline / interview time
+    summary: text("summary"),
+    confidence: integer("confidence"), // 0-100
+    leadId: uuid("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    status: text("status").notNull(), // applied | review | ignored
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("mail_events_gmail_id").on(t.gmailId)],
+);
+
+/** Reminders already sent, so each one goes out once. */
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    dueKey: text("due_key").notNull(), // what the reminder was about (date or stage), for de-duplication
+    sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("reminders_unique").on(t.leadId, t.kind, t.dueKey)],
+);
+
+export type MailEvent = typeof mailEvents.$inferSelect;

@@ -15,7 +15,7 @@ export function Shortcuts() {
       if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       const k = e.key.toLowerCase();
       if (Date.now() - g < 800) {
-        const to = { r: "/", j: "/jobs", p: "/pipeline", o: "/outreach", c: "/capture", s: "/stats" }[k];
+        const to = { r: "/", j: "/jobs", t: "/tracker", p: "/pipeline", o: "/outreach", c: "/capture", s: "/stats" }[k];
         g = 0;
         if (to && to !== location.pathname) {
           e.preventDefault();

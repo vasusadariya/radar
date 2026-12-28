@@ -185,6 +185,18 @@ export async function notifyDigest(jobs: JobAlert[], channels: { telegram: boole
   ]);
 }
 
+/** A plain reminder/notice (not a job) to every connected channel. */
+export async function notifyText(n: { title: string; body: string; url: string; tag: string }, channels: { telegram: boolean; push: boolean }) {
+  const telegramResult = channels.telegram
+    ? await toTelegram(`⏰ <b>${esc(n.title)}</b>\n${esc(n.body)}`, [[{ text: "Open in Radar", url: n.url }]])
+    : null;
+  const pushResult = channels.push ? await toPush(n) : null;
+  return collect([
+    ["telegram", telegramResult],
+    ["push", pushResult],
+  ]);
+}
+
 export async function sendTestAlert() {
   return notifyJob(
     {

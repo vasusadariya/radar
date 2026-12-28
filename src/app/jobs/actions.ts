@@ -157,6 +157,9 @@ export async function saveJob(jobId: string): Promise<Res & { leadId?: string }>
       score: row.job.fresher ? 80 : 50,
       scoreReason: [row.job.classifyReason, row.job.location].filter(Boolean).join(" · "),
       notes: `Job ID: ${row.job.externalId}\nLink: ${row.job.url}`,
+      jobRef: row.job.externalId,
+      jobPostingId: row.job.id,
+      lastActivityAt: new Date(),
     })
     .returning();
   await db.insert(events).values({ leadId: lead.id, type: "CAPTURED", meta: { via: "mnc-watcher", jobId } });

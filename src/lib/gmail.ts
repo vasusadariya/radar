@@ -12,7 +12,11 @@ export const GOOGLE_SCOPES = [
   "email",
   "https://www.googleapis.com/auth/gmail.compose",
   "https://www.googleapis.com/auth/gmail.readonly",
+  // Create and update the "Radar — Applications" Google Sheet (only files Radar itself created).
+  "https://www.googleapis.com/auth/drive.file",
 ];
+
+export const SHEETS_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 export function googleConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -109,6 +113,65 @@ export class GmailError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Authorised call to any Google API (Gmail, Sheets). */
+export async function googleApi<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { authorization: `Bearer ${await accessToken()}`, "content-type": "application/json", ...init.headers },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new GmailError(`Google ${res.status}: ${data?.error?.message ?? "request failed"}`, res.status);
+  return data as T;
+}
+
+/** Scopes the stored Google connection actually has (to know if Sheets needs a reconnect). */
+export async function grantedScopes(): Promise<string[]> {
+  const [row] = await db.select({ scopes: integrations.scopes }).from(integrations).where(eq(integrations.provider, "google"));
+  return (row?.scopes ?? "").split(/\s+/).filter(Boolean);
+}
+
+type GmailPart = { mimeType?: string; filename?: string; body?: { data?: string }; parts?: GmailPart[] };
+export type FullMessage = { id: string; threadId: string; internalDate: number; from: string; subject: string; text: string; html: string };
+
+/** Search mail (Gmail query syntax). Returns message ids, newest first. */
+export async function searchMessages(q: string, max = 25): Promise<{ id: string; threadId: string }[]> {
+  const r = await gmail<{ messages?: { id: string; threadId: string }[] }>(`messages?q=${encodeURIComponent(q)}&maxResults=${max}`);
+  return r.messages ?? [];
+}
+
+function collectParts(p: GmailPart | undefined, out: { text: string[]; html: string[] }) {
+  if (!p) return;
+  const data = p.body?.data ? Buffer.from(p.body.data, "base64url").toString("utf8") : "";
+  if (data && !p.filename) {
+    if (p.mimeType === "text/plain") out.text.push(data);
+    else if (p.mimeType === "text/html") out.html.push(data);
+  }
+  for (const c of p.parts ?? []) collectParts(c, out);
+}
+
+/** One message with its plain-text and HTML bodies (attachments skipped). */
+export async function getMessage(id: string): Promise<FullMessage> {
+  const m = await gmail<{
+    id: string;
+    threadId: string;
+    internalDate: string;
+    payload?: GmailPart & { headers?: { name: string; value: string }[] };
+  }>(`messages/${id}?format=full`);
+  const h = (n: string) => m.payload?.headers?.find((x) => x.name.toLowerCase() === n.toLowerCase())?.value ?? "";
+  const out = { text: [] as string[], html: [] as string[] };
+  collectParts(m.payload, out);
+  return {
+    id: m.id,
+    threadId: m.threadId,
+    internalDate: Number(m.internalDate),
+    from: h("From"),
+    subject: h("Subject"),
+    text: out.text.join("\n"),
+    html: out.html.join("\n"),
+  };
 }
 
 async function gmail<T>(path: string, init: RequestInit = {}): Promise<T> {
